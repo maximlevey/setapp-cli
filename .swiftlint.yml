@@ -1,15 +1,12 @@
 excluded:
   - .build
   - Tests
-
 closure_body_length:
   warning: 20
   error: 40
-
 line_length:
   warning: 200
   error: 220
-
 missing_docs:
   warning:
     - private
@@ -17,15 +14,12 @@ missing_docs:
     - internal
     - public
     - open
-
 disabled_rules:
   - void_function_in_ternary
-
 analyzer_rules:
   - capture_variable
   - unused_declaration
   - unused_import
-
 opt_in_rules:
   - attributes
   - balanced_xctest_lifecycle

@@ -17,6 +17,7 @@ Install and manage [Setapp](https://setapp.com) apps from the command line. Save
 ```sh
 curl -fsSL https://raw.githubusercontent.com/maximlevey/setapp-cli/main/install.sh | bash
 ```
+
 ### Usage
 
 ```

@@ -8,11 +8,12 @@
 
 **Tech Stack:** Bash, the compiled `setapp-cli` binary, real Setapp SQLite database and XPC service.
 
----
+______________________________________________________________________
 
 ### Task 1: Create the test script skeleton with helpers
 
 **Files:**
+
 - Create: `test-local.sh`
 
 **Step 1: Write the script with shebang, helpers, and pre-flight checks**
@@ -84,11 +85,12 @@ git add test-local.sh
 git commit -m "feat: add test-local.sh skeleton with helpers and pre-flight"
 ```
 
----
+______________________________________________________________________
 
 ### Task 2: Add Tier 1 read-only tests -- binary basics
 
 **Files:**
+
 - Modify: `test-local.sh`
 
 **Step 1: Add binary basics tests after the build section**
@@ -125,11 +127,12 @@ git add test-local.sh
 git commit -m "feat: add binary basics tests to test-local.sh"
 ```
 
----
+______________________________________________________________________
 
 ### Task 3: Add Tier 1 tests -- list, check, dump
 
 **Files:**
+
 - Modify: `test-local.sh`
 
 **Step 1: Add database and detection tests**
@@ -191,11 +194,12 @@ git add test-local.sh
 git commit -m "feat: add list, check, dump read-only tests"
 ```
 
----
+______________________________________________________________________
 
 ### Task 4: Add Tier 1 tests -- bundle check, bundle edit, flags, error cases
 
 **Files:**
+
 - Modify: `test-local.sh`
 
 **Step 1: Add remaining read-only tests**
@@ -268,11 +272,12 @@ git add test-local.sh
 git commit -m "feat: add bundle, flags, and error case tests"
 ```
 
----
+______________________________________________________________________
 
 ### Task 5: Add Tier 2 E2E tests with --e2e flag
 
 **Files:**
+
 - Modify: `test-local.sh`
 
 **Step 1: Add E2E section gated behind --e2e flag**
@@ -383,11 +388,12 @@ git add test-local.sh
 git commit -m "feat: add Tier 2 E2E XPC tests with --e2e flag"
 ```
 
----
+______________________________________________________________________
 
 ### Task 6: Add summary output and final polish
 
 **Files:**
+
 - Modify: `test-local.sh`
 
 **Step 1: Add summary at the end of the script**
@@ -421,11 +427,12 @@ git add test-local.sh
 git commit -m "feat: add summary output to test-local.sh"
 ```
 
----
+______________________________________________________________________
 
 ### Task 7: Add Makefile targets
 
 **Files:**
+
 - Modify: `Makefile`
 
 **Step 1: Add test-local and test-e2e targets**

@@ -1,17 +1,14 @@
 name: Release
-
 on:
   push:
     tags:
       - "v*"
-
 jobs:
   release:
     name: Release
     runs-on: macos-15
     permissions:
       contents: write
-
     steps:
       - uses: actions/checkout@v6
       - name: Build

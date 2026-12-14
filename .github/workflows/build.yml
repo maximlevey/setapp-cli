@@ -1,6 +1,5 @@
 # this_file: .github/workflows/build.yml
 name: Build
-
 on:
   push:
     paths: ["**.swift", "Package.swift", "Package.resolved", "test-framework-loading.sh", ".github/workflows/build.yml"]
@@ -9,7 +8,6 @@ on:
     paths: ["**.swift", "Package.swift", "Package.resolved", "test-framework-loading.sh", ".github/workflows/build.yml"]
     branches: [main]
   workflow_dispatch:
-  
 jobs:
   build:
     name: Build
