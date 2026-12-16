@@ -78,4 +78,104 @@ final class SidecarAgentTests: XCTestCase {
         let app = tmp.createFakeApp(named: "Setapp", bundleID: "com.setapp.DesktopClient.SetappAgent")
         XCTAssertThrowsError(try SidecarAgent.verifySignature(of: app))
     }
+
+    // MARK: - perform
+
+    func testPerformStandsInFirstWhenNeeded() throws {
+        var steps: [String] = []
+        try SidecarAgent.perform({ steps.append("request") }, isNeeded: true, activate: { steps.append("activate") })
+        XCTAssertEqual(steps, ["activate", "request"])
+    }
+
+    func testPerformLeavesSetappsAgentAloneWhenNotNeeded() throws {
+        var steps: [String] = []
+        try SidecarAgent.perform({ steps.append("request") }, isNeeded: false, activate: { steps.append("activate") })
+        XCTAssertEqual(steps, ["request"])
+    }
+
+    func testPerformStandsInAndRetriesWhenSetappRefuses() throws {
+        var steps: [String] = []
+        try SidecarAgent.perform(
+            {
+                steps.append("request")
+                if !steps.contains("activate") {
+                    throw SetappError.clientRejected
+                }
+            },
+            isNeeded: false,
+            activate: { steps.append("activate") }
+        )
+        XCTAssertEqual(steps, ["request", "activate", "request"])
+    }
+
+    func testPerformDoesNotRetryOtherErrors() {
+        var activations: Int = 0
+        XCTAssertThrowsError(
+            try SidecarAgent.perform(
+                { throw SetappError.xpcRequestFailed(message: "timed out") },
+                isNeeded: false,
+                activate: { activations += 1 }
+            )
+        )
+        XCTAssertEqual(activations, 0)
+    }
+
+    func testPerformDoesNotRetryWhenAlreadyStandingIn() {
+        var requests: Int = 0
+        XCTAssertThrowsError(
+            try SidecarAgent.perform(
+                {
+                    requests += 1
+                    throw SetappError.clientRejected
+                },
+                isNeeded: true,
+                activate: {}
+            )
+        )
+        XCTAssertEqual(requests, 1)
+    }
+
+    // MARK: - Catalog
+
+    func testCatalogIsRestoredWithItsJournal() throws {
+        let tmp = TempDirectory()
+        let database = tmp.createFile(named: "Databases/Apps.sqlite", content: "new model")
+        _ = tmp.createFile(named: "Databases/Apps.sqlite-wal", content: "new journal")
+        let saved = tmp.url.appendingPathComponent("catalog")
+
+        try SidecarAgent.saveCatalog(database: database, to: saved)
+        try "old model".write(to: database, atomically: true, encoding: .utf8)
+        try "old journal".write(
+            to: URL(fileURLWithPath: database.path + "-wal"),
+            atomically: true,
+            encoding: .utf8
+        )
+        _ = tmp.createFile(named: "Databases/Apps.sqlite-shm", content: "old index")
+        try SidecarAgent.restoreCatalog(database: database, from: saved)
+
+        XCTAssertEqual(try String(contentsOf: database, encoding: .utf8), "new model")
+        XCTAssertEqual(
+            try String(contentsOf: URL(fileURLWithPath: database.path + "-wal"), encoding: .utf8),
+            "new journal"
+        )
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: database.path + "-shm"),
+            "A journal file the saved catalog didn't have must not be left beside it"
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: saved.path))
+    }
+
+    func testSavingWithoutACatalogSavesNothing() throws {
+        let tmp = TempDirectory()
+        let saved = tmp.url.appendingPathComponent("catalog")
+        try SidecarAgent.saveCatalog(database: tmp.url.appendingPathComponent("Apps.sqlite"), to: saved)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: saved.path))
+    }
+
+    func testRestoringWithoutASavedCatalogLeavesTheCatalog() throws {
+        let tmp = TempDirectory()
+        let database = tmp.createFile(named: "Apps.sqlite", content: "current")
+        try SidecarAgent.restoreCatalog(database: database, from: tmp.url.appendingPathComponent("catalog"))
+        XCTAssertEqual(try String(contentsOf: database, encoding: .utf8), "current")
+    }
 }

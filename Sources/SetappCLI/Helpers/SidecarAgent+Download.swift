@@ -32,7 +32,10 @@ extension SidecarAgent {
         let source: String = override.flatMap { $0.isEmpty ? nil : $0 } ?? archiveURL
         Printer.info("\(isURL(source) ? "Downloading" : "Unpacking") the agent from Setapp \(version)")
 
-        let work: URL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        // Work next to the agent's final location, so moving it into place is a rename.
+        // Anything left here was interrupted, and is safe to discard: callers hold the lock file.
+        let work: URL = directory.appendingPathComponent("download")
+        try? FileManager.default.removeItem(at: work)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 
@@ -41,8 +44,13 @@ extension SidecarAgent {
             throw SetappError.sidecarFailed(message: "\(source) does not match the expected checksum")
         }
 
+        // The checksum and Setapp's signature are checked instead of quarantine, so a
+        // copy downloaded with a browser doesn't leave the agent quarantined.
         let extracted: URL = work.appendingPathComponent("extracted")
-        let unzip: Subprocess.Result = try Subprocess.run("/usr/bin/ditto", ["-x", "-k", archive.path, extracted.path])
+        let unzip: Subprocess.Result = try Subprocess.run(
+            "/usr/bin/ditto",
+            ["-x", "-k", "--noqtn", archive.path, extracted.path]
+        )
         guard unzip.status == 0 else {
             throw SetappError.sidecarFailed(message: "cannot unpack \(archive.lastPathComponent): \(unzip.output)")
         }

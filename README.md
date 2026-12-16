@@ -42,6 +42,8 @@ From version 3.53.0, Setapp only accepts install and remove requests from its ow
 
 - The first time it's needed, `setapp-cli` downloads Setapp 3.52.3 (about 110 MB) from Setapp's own servers, checks its SHA-256 and that it's signed by Setapp, and keeps only the agent, in `~/Library/Application Support/setapp-cli/sidecar/`.
 - While a command installs or removes apps, Setapp's agent is stopped and the 3.52.3 agent takes its place. It uses the same account, so you stay signed in. When the command ends, Setapp's own agent starts again, usually within a few seconds. If a command is killed before it can do that, the next `setapp-cli` command does it.
+- The 3.52.3 agent rewrites Setapp's app catalog in its older format, which drops details newer versions show, such as each app's privacy policy. `setapp-cli` keeps a copy of the catalog while the older agent runs and puts it back afterwards.
+- Only one `setapp-cli` command uses the agent at a time. Another command that installs or removes apps waits for the first to finish.
 - Setapp.app itself isn't changed and keeps updating as usual. The Setapp window may briefly lose its connection while a command runs.
 - `list`, `search`, `check` and the read-only `bundle` commands don't use the agent and are unaffected.
 
