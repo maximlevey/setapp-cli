@@ -5,6 +5,9 @@ enum Launchd {
     /// Path to launchctl.
     private static let launchctl: String = "/bin/launchctl"
 
+    /// The status launchctl exits with when a job isn't loaded ("No such process").
+    private static let notLoadedStatus: Int32 = 3
+
     /// How often to check a condition while waiting.
     private static let pollInterval: TimeInterval = 0.1
 
@@ -21,15 +24,17 @@ enum Launchd {
         }
     }
 
-    /// Unload a job. Does nothing if the job isn't loaded.
-    static func bootout(label: String) throws {
-        guard state(label: label) != nil else {
-            return
-        }
+    /// Unload a job. Returns false, and does nothing, if the job wasn't loaded.
+    @discardableResult
+    static func bootout(label: String) throws -> Bool {
         let result: Subprocess.Result = try Subprocess.run(launchctl, ["bootout", "\(domain)/\(label)"])
-        guard result.status == 0 || state(label: label) == nil else {
-            throw SetappError.sidecarFailed(message: "cannot unload \(label): \(result.output.trimmed)")
+        if result.status == 0 {
+            return true
         }
+        guard result.status != notLoadedStatus, state(label: label) != nil else {
+            return false
+        }
+        throw SetappError.sidecarFailed(message: "cannot unload \(label): \(result.output.trimmed)")
     }
 
     /// Start a loaded job now, rather than when a client first connects.

@@ -30,7 +30,11 @@ extension SidecarAgent {
     static func install() throws {
         let override: String? = ProcessInfo.processInfo.environment[archiveSourceVariable]
         let source: String = override.flatMap { $0.isEmpty ? nil : $0 } ?? archiveURL
-        Printer.info("\(isURL(source) ? "Downloading" : "Unpacking") the agent from Setapp \(version)")
+        if isURL(source) {
+            Printer.info("Downloading the agent from Setapp \(version) (about 110 MB, only needed once)")
+        } else {
+            Printer.info("Unpacking the agent from Setapp \(version)")
+        }
 
         // Work next to the agent's final location, so moving it into place is a rename.
         // Anything left here was interrupted, and is safe to discard: callers hold the lock file.
@@ -116,13 +120,20 @@ extension SidecarAgent {
             return url
         }
 
+        // Show curl's progress bar on a terminal; the download takes a while on slower connections.
+        let showsProgress: Bool = isatty(STDERR_FILENO) != 0
         let archive: URL = directory.appendingPathComponent("Setapp.zip")
         let download: Subprocess.Result = try Subprocess.run(
             "/usr/bin/curl",
-            ["--fail", "--location", "--silent", "--show-error", "--retry", "2", "--output", archive.path, source]
+            [
+                "--fail", "--location", showsProgress ? "--progress-bar" : "--silent", "--show-error",
+                "--retry", "2", "--output", archive.path, source
+            ],
+            showingProgress: showsProgress
         )
         guard download.status == 0 else {
-            throw SetappError.sidecarFailed(message: "cannot download \(source): \(download.output)")
+            let detail: String = download.output.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw SetappError.sidecarFailed(message: "cannot download \(source)" + (detail.isEmpty ? "" : ": \(detail)"))
         }
         return archive
     }

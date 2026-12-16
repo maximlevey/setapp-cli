@@ -120,13 +120,13 @@ extension SidecarAgent {
             if !isInstalled {
                 try install()
             }
-            let setappAgentLoaded: Bool = Launchd.state(label: setappLabel) != nil
             try writeJob()
 
+            // Until the swap shows otherwise, assume Setapp's agent was running and must be started again.
             isActive = true
-            restartsSetappAgent = setappAgentLoaded
+            restartsSetappAgent = true
             handleSignals()
-            try swapIn()
+            restartsSetappAgent = try swapIn()
         } catch {
             if !isActive {
                 releaseLock()
@@ -151,10 +151,13 @@ extension SidecarAgent {
 
     /// Put Setapp's agent and catalog back after a run that ended before it could, such as one that was killed.
     ///
+    /// Every command calls this, so it only asks launchd once files show a run didn't finish:
+    /// the job definition, which exists while the 3.52.3 agent is in use, or a saved catalog.
     /// Does nothing while another setapp-cli process is using the 3.52.3 agent.
     static func recover() {
-        let interrupted: Bool = Launchd.state(label: label) != nil
-            || FileManager.default.fileExists(atPath: savedCatalog.path)
+        let fileManager: FileManager = .default
+        let interrupted: Bool = fileManager.fileExists(atPath: jobDefinition.path)
+            || fileManager.fileExists(atPath: savedCatalog.path)
         guard
             interrupted,
             (try? acquireLock(waiting: false)) == true

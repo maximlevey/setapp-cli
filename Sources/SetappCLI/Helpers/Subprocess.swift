@@ -11,15 +11,18 @@ enum Subprocess {
     }
 
     /// Run a tool and wait for it to exit.
+    ///
+    /// With `showingProgress`, the tool writes stderr to the terminal, for a
+    /// progress bar, and only stdout is captured.
     @discardableResult
-    static func run(_ executable: String, _ arguments: [String]) throws -> Result {
+    static func run(_ executable: String, _ arguments: [String], showingProgress: Bool = false) throws -> Result {
         let process: Process = .init()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
 
         let pipe: Pipe = .init()
         process.standardOutput = pipe
-        process.standardError = pipe
+        process.standardError = showingProgress ? FileHandle.standardError : pipe
 
         Printer.debug("Running \(executable) \(arguments.joined(separator: " "))")
         try process.run()
