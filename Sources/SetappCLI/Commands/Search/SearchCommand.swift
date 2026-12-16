@@ -12,7 +12,7 @@ enum AppCategory: String, ExpressibleByArgument, CaseIterable {
     /// Creative tools.
     case create
     /// AI-powered apps.
-    case artificialIntelligence = "ai"
+    case ai // swiftlint:disable:this identifier_name
 
     /// The matching ZSETAPPCATEGORY.ZNAME value in the Setapp database.
     var dbName: String {
@@ -25,7 +25,7 @@ enum AppCategory: String, ExpressibleByArgument, CaseIterable {
             "Work"
         case .create:
             "Create"
-        case .artificialIntelligence:
+        case .ai:
             "Solve with AI+"
         }
     }
