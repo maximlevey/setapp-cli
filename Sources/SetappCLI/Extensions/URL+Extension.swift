@@ -38,4 +38,16 @@ extension URL {
             "Library/Application Support/Setapp/LaunchAgents/Setapp.app/Contents/Frameworks"
         )
     }
+
+    /// The launchd job definition for Setapp's agent.
+    static var setappAgentJob: URL {
+        homeDirectory.appendingPathComponent(
+            "Library/LaunchAgents/com.setapp.DesktopClient.SetappAgent.plist"
+        )
+    }
+
+    /// setapp-cli's own support directory (~/Library/Application Support/setapp-cli/).
+    static var setappCLISupportDirectory: URL {
+        homeDirectory.appendingPathComponent("Library/Application Support/setapp-cli")
+    }
 }

@@ -36,9 +36,16 @@ SUBCOMMANDS:
 
 If Setapp.app is somewhere `setapp-cli` can't find it, pass `--setapp-path` or set `SETAPP_APP_PATH`.
 
-### Known limitation
+### Setapp 3.53.0 and later
 
-Recent versions of Setapp (seen with 3.57.2) only accept requests from Setapp's own apps. With those versions, anything that installs or removes apps fails; `list`, `search`, `check` and the read-only `bundle` commands still work. See [issue 5](https://github.com/maximlevey/setapp-cli/issues/5).
+From version 3.53.0, Setapp only accepts install and remove requests from its own apps (see [issue 5](https://github.com/maximlevey/setapp-cli/issues/5)). To keep working with these versions, `setapp-cli` borrows the background agent from Setapp 3.52.3, the last version without that check:
+
+- The first time it's needed, `setapp-cli` downloads Setapp 3.52.3 (about 110 MB) from Setapp's own servers, checks its SHA-256 and that it's signed by Setapp, and keeps only the agent, in `~/Library/Application Support/setapp-cli/sidecar/`.
+- While a command installs or removes apps, Setapp's agent is stopped and the 3.52.3 agent takes its place. It uses the same account, so you stay signed in. When the command ends, Setapp's own agent starts again, usually within a few seconds. If a command is killed before it can do that, the next `setapp-cli` command does it.
+- Setapp.app itself isn't changed and keeps updating as usual. The Setapp window may briefly lose its connection while a command runs.
+- `list`, `search`, `check` and the read-only `bundle` commands don't use the agent and are unaffected.
+
+If the download ever stops working, set `SETAPP_AGENT_SOURCE` to another URL or to a local copy of `Setapp-146.zip`; it must match the same checksum. To remove the agent, delete the folder above.
 
 ## Documentation
 

@@ -29,12 +29,18 @@ struct SetappCLI: ParsableCommand {
     )
 
     /// Parse first so help and argument errors work without loading Setapp frameworks.
+    ///
+    /// Setapp's own agent is always put back before exiting, in case the agent
+    /// from an earlier Setapp stood in for it. See ``SidecarAgent``.
     static func main() {
         do {
             var command: ParsableCommand = try parseAsRoot()
             try FrameworkEnvironment.prepare(frameworkPath: XPCService.frameworkPath)
+            SidecarAgent.recover()
             try command.run()
+            SidecarAgent.deactivate()
         } catch {
+            SidecarAgent.deactivate()
             exit(withError: error)
         }
     }

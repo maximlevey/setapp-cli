@@ -59,6 +59,12 @@ final class SetappErrorTests: XCTestCase {
         XCTAssertTrue(error.description.contains("bad request"))
     }
 
+    func testSidecarFailed() {
+        let error = SetappError.sidecarFailed(message: "the agent did not start")
+        XCTAssertTrue(error.description.contains("older Setapp agent"))
+        XCTAssertTrue(error.description.contains("the agent did not start"))
+    }
+
     func testFrameworkLoadFailed() {
         let error = SetappError.frameworkLoadFailed(message: "dlopen error")
         XCTAssertTrue(error.description.contains("dlopen error"))
