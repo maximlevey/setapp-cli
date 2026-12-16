@@ -1,10 +1,10 @@
 name: Build
 on:
   push:
-    paths: ["**.swift", "Package.swift", "Package.resolved", "test-framework-loading.sh", ".github/workflows/build.yml"]
+    paths: ["**.swift", "Package.swift", "Package.resolved", "Tests/Scripts/**", ".github/workflows/build.yml"]
     branches: [main]
   pull_request:
-    paths: ["**.swift", "Package.swift", "Package.resolved", "test-framework-loading.sh", ".github/workflows/build.yml"]
+    paths: ["**.swift", "Package.swift", "Package.resolved", "Tests/Scripts/**", ".github/workflows/build.yml"]
     branches: [main]
   workflow_dispatch:
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - name: Test
         run: swift test
       - name: Test portable framework loading
-        run: bash ./test-framework-loading.sh
+        run: ./Tests/Scripts/test-framework-loading.sh
       - name: Verify
         run: |
           file .build/debug/setapp-cli
