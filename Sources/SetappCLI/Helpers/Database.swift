@@ -3,6 +3,9 @@ import SQLite3
 
 /// Setapp SQLite database access layer.
 enum Database {
+    /// Tells SQLite to copy bound text, as Swift strings may be freed before the query runs.
+    private static let transient: sqlite3_destructor_type = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
     /// Open the Setapp SQLite database (read-only).
     /// - Parameter databasePath: Path to the SQLite file. Defaults to the standard Setapp database location.
     static func connect(databasePath: String = URL.setappDatabase.path) throws -> OpaquePointer {
@@ -45,11 +48,7 @@ enum Database {
         }
         defer { sqlite3_finalize(stmt) }
 
-        // NSString local required: sqlite3_bind_text with SQLITE_STATIC (nil destructor) requires
-        // the pointer to remain valid until sqlite3_step completes. A named binding prevents ARC
-        // from releasing the NSString before the C call returns.
-        let nameNS: NSString = name as NSString
-        sqlite3_bind_text(stmt, 1, nameNS.utf8String, -1, nil)
+        sqlite3_bind_text(stmt, 1, name, -1, transient)
 
         guard sqlite3_step(stmt) == SQLITE_ROW else {
             return nil
@@ -150,15 +149,11 @@ enum Database {
         }
         defer { sqlite3_finalize(stmt) }
 
-        // NSString local required: see getAppByName comment above.
-        let patternNS: NSString = pattern as NSString
-        let patternPtr: UnsafePointer<CChar>? = patternNS.utf8String
-        sqlite3_bind_text(stmt, 1, patternPtr, -1, nil)
-        sqlite3_bind_text(stmt, 2, patternPtr, -1, nil)
-        sqlite3_bind_text(stmt, 3, patternPtr, -1, nil)
+        for index: Int32 in 1 ... 3 {
+            sqlite3_bind_text(stmt, index, pattern, -1, transient)
+        }
         if let category: String = category {
-            let categoryNS: NSString = category as NSString
-            sqlite3_bind_text(stmt, 4, categoryNS.utf8String, -1, nil)
+            sqlite3_bind_text(stmt, 4, category, -1, transient)
         }
 
         var apps: [SetappApp] = []
