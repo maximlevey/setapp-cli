@@ -23,7 +23,8 @@ struct SetappCLI: ParsableCommand {
             ListCommand.self,
             SearchCommand.self,
             CheckCommand.self,
-            BundleCommand.self
+            BundleCommand.self,
+            DiagCommand.self
         ]
     )
 

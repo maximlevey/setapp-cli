@@ -95,7 +95,7 @@ run_read_only_tests() {
   printf '%s==> Tier 1: Read-only tests%s\n' "${BOLD}" "${RESET}"
 
   # --- Binary basics ---
-  if "${CLI}" --version 2>&1 | grep -q '2.1.0'; then
+  if "${CLI}" --version 2>&1 | grep -q '2.2.0'; then
     pass '--version prints version'
   else
     fail '--version prints version'
