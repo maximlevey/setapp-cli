@@ -150,7 +150,7 @@ run_read_only_tests() {
   fi
 
   # --- bundle check ---
-  if "${CLI}" bundle check --file "${bundle_tmp}" --path /Applications/Setapp >/dev/null 2>&1; then
+  if "${CLI}" bundle check --file "${bundle_tmp}" >/dev/null 2>&1; then
     pass 'bundle check passes on freshly-dumped bundle'
   else
     fail 'bundle check passes on freshly-dumped bundle'

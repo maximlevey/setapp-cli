@@ -54,6 +54,13 @@ final class BundleCheckCommandTests: CommandTestCase {
 
     // MARK: - Default paths (no --path)
 
+    func testDefaultPathsIncludeSetappDirectories() {
+        let dirs = BundleCheckCommand.defaultSearchDirectories
+        for setappDir in URL.setappAppsDirectories {
+            XCTAssertTrue(dirs.contains(setappDir), "\(setappDir.path) is not searched")
+        }
+    }
+
     func testDefaultPathsUsedWhenNoPathFlag() throws {
         let tmp = TempDirectory()
         let listPath = tmp.createFile(named: "AppList",

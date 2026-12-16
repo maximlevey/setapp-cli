@@ -7,12 +7,18 @@ struct BundleCheckCommand: ParsableCommand {
         abstract: "Check that all AppList apps are installed (exit 1 if any missing)."
     )
 
+    /// The Setapp apps directories, then the general ones.
+    static let defaultSearchDirectories: [URL] = URL.setappAppsDirectories + [
+        URL(fileURLWithPath: "/Applications"),
+        URL.homeDirectory.appendingPathComponent("Applications")
+    ]
+
     @OptionGroup var globals: GlobalOptions
 
     @Option(name: .shortAndLong, help: "AppList file path (default: ~/.setapp/AppList).")
     var file: String?
 
-    @Option(name: .shortAndLong, help: "Directory to check for installed apps (default: /Applications and ~/Applications).")
+    @Option(name: .shortAndLong, help: "Directory to check for installed apps (default: the Setapp and main Applications folders).")
     var path: String?
 
     mutating func run() throws {
@@ -35,19 +41,13 @@ struct BundleCheckCommand: ParsableCommand {
         throw ExitCode(1)
     }
 
-    /// Returns true if `name.app` exists in the search path(s).
+    /// Returns true if `name.app` exists in the search path(s) (case-insensitive).
     private func isInstalled(_ name: String) -> Bool {
-        if let searchPath: String = path {
-            let expanded: String = (searchPath as NSString).expandingTildeInPath
-            return FileManager.default.fileExists(atPath: "\(expanded)/\(name).app")
+        let dirs: [URL] = if let path {
+            [URL(fileURLWithPath: (path as NSString).expandingTildeInPath)]
+        } else {
+            Self.defaultSearchDirectories
         }
-        let dirs: [String] = [
-            "/Applications",
-            FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Applications").path
-        ]
-        return dirs.contains { dir in
-            FileManager.default.fileExists(atPath: "\(dir)/\(name).app")
-        }
+        return SetappDetector.isInstalled(name, appsDirs: dirs)
     }
 }
