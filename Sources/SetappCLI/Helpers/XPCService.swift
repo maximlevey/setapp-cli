@@ -53,6 +53,15 @@ enum XPCService {
 // MARK: - Adaptor Creation
 
 extension XPCService {
+    /// Throw unless the given Setapp service is available.
+    ///
+    /// Without this check, Setapp reports the missing service as a missing account.
+    static func requireService(_ name: String = appsServiceName) throws {
+        guard MachServiceExists(name) else {
+            throw SetappError.setappNotRunning
+        }
+    }
+
     /// Create an AFXRegularInterprocessClientAdaptor for the AppsManagement service.
     private static func createAdaptor() throws -> AnyObject {
         guard let clientClass: AnyClass = NSClassFromString(appsClientClass) else {
@@ -280,6 +289,7 @@ extension XPCService {
 extension XPCService {
     /// Install a Setapp app by its numeric ID.
     static func install(appID: Int) throws {
+        try requireService()
         try loadFramework()
         let adaptor: AnyObject = try createAdaptor()
         let serviceID: AnyObject = try createServiceID()
@@ -330,6 +340,7 @@ extension XPCService {
 
     /// Uninstall a Setapp app by its numeric ID.
     static func uninstall(appID: Int) throws {
+        try requireService()
         try loadFramework()
         let adaptor: AnyObject = try createAdaptor()
         let serviceID: AnyObject = try createServiceID()
