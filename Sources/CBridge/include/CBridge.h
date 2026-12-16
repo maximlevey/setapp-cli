@@ -5,6 +5,8 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #include <dlfcn.h>
+#include <mach/mach.h>
+#include <servers/bootstrap.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -23,6 +25,15 @@ NS_ASSUME_NONNULL_BEGIN
                                      endpoint:(id)endpoint
                                      callback:(void (^)(id _Nullable response))callback;
 @end
+
+/// Whether launchd knows a Mach service with this name.
+static inline BOOL
+MachServiceExists(NSString *serviceName) {
+    mach_port_t port = MACH_PORT_NULL;
+    if (bootstrap_look_up(bootstrap_port, serviceName.UTF8String, &port) != KERN_SUCCESS) return NO;
+    mach_port_deallocate(mach_task_self(), port);
+    return YES;
+}
 
 // MARK: - ObjC Helper Functions
 

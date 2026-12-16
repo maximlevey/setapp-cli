@@ -12,6 +12,7 @@ enum SetappError: LocalizedError, CustomStringConvertible, Equatable {
     case xpcRequestTimedOut(seconds: Int)
     case xpcRequestFailed(message: String)
     case clientRejected
+    case setappNotRunning
     case frameworkLoadFailed(message: String)
     case setappAppsDirectoryNotFound(path: String)
     case installFailed(app: String, message: String)
@@ -44,6 +45,8 @@ enum SetappError: LocalizedError, CustomStringConvertible, Equatable {
             "Setapp refused the connection. This version of Setapp only accepts requests from its own apps," +
                 " so setapp-cli cannot install or remove apps with it.\n" +
                 "Your Setapp account is not the problem. Use the Setapp app instead."
+        case .setappNotRunning:
+            "Setapp is not running. Open Setapp, then try again."
         case let .frameworkLoadFailed(message):
             "cannot load SetappInterface: \(message)\nRun `setapp-cli diag` for details."
         case let .setappAppsDirectoryNotFound(path):
