@@ -36,11 +36,8 @@ enum XPCService {
 
     /// Load SetappInterface.framework via dlopen.
     ///
-    /// SetappInterface embeds no `LC_RPATH` entries of its own, so the host
-    /// binary must carry an `LC_RPATH` entry pointing at
-    /// `Setapp.app/Contents/Frameworks/`.  That rpath is injected at build time
-    /// via Package.swift (for `swift build`) and via the `-Xlinker -rpath` flag
-    /// in the Makefile `build` target (for `make build`).
+    /// FrameworkEnvironment prepares the current user's dyld search paths at
+    /// startup so sibling frameworks and dylibs resolve in downloaded binaries.
     static func loadFramework() throws {
         let path: String = NSString(string: frameworkPath).expandingTildeInPath
         Printer.debug("Loading framework from: \(path)")
