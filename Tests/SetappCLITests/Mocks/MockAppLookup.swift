@@ -22,7 +22,7 @@ final class MockAppLookup: AppLookup {
         return apps.sorted()
     }
 
-    func searchApps(query: String, category: String?) throws -> [SetappApp] {
+    func searchApps(query: String, category _: String?) throws -> [SetappApp] {
         if let error { throw error }
         if let searchResults { return searchResults }
         // Default: filter apps by name contains query, ignore category
