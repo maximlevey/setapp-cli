@@ -2,7 +2,7 @@
 # Exercise the production startup helper with transitive @rpath dependencies.
 # Requires macOS and Swift; does not require Setapp or an account.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/../.."
 
 fixture_dir="$(mktemp -d)"
 trap 'rm -rf "$fixture_dir"' EXIT

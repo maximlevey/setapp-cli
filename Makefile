@@ -24,7 +24,7 @@ lint:			## Run linting tools
 	swiftformat .
 
 test:		## Run functional tests (--read-only to skip XPC tests)
-	./test-local.sh
+	./Tests/Scripts/test-local.sh
 
 help:			## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m (default: help)\n\nTargets:\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)

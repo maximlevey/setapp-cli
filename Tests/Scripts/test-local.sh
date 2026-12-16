@@ -5,10 +5,12 @@
 # installation. Runs the full test suite including XPC install/remove
 # by default.
 #
-# Usage: ./test-local.sh [--read-only]
+# Usage: ./Tests/Scripts/test-local.sh [--read-only]
 #   --read-only  Skip destructive XPC tests (install/remove)
 
 set -euo pipefail
+
+cd "$(dirname "$0")/../.."
 
 # --- Constants ---
 readonly GREEN=$'\033[0;32m'
