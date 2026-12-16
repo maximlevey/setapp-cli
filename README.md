@@ -55,6 +55,17 @@ framework-loading regression test that does not require Setapp or an account.
 The regression test covers transitive frameworks, sibling dylibs, paths with
 spaces, and preserving arguments across the startup relaunch.
 
+## Contributing
+
+Bug reports and pull requests are welcome. For anything large, open an [issue](https://github.com/maximlevey/setapp-cli/issues) first so we can agree on the approach.
+
+1. Fork the repo and create a branch from `main`.
+2. Make your change, with tests where it makes sense.
+3. Run `swift test` and `make lint` (needs [SwiftLint](https://github.com/realm/SwiftLint) and [SwiftFormat](https://github.com/nicklockwood/SwiftFormat)).
+4. Open a pull request using the template that fits: [bug fix](.github/PULL_REQUEST_TEMPLATE/bug_fix.md) or [feature](.github/PULL_REQUEST_TEMPLATE/feature.md).
+
+GitHub doesn't offer a choice of template, so add `&template=bug_fix.md` or `&template=feature.md` to the URL of the page where you open the pull request (use `?` instead of `&` if the URL has no `?` yet), or paste the template in.
+
 ## License
 
 [MIT License](LICENSE)
