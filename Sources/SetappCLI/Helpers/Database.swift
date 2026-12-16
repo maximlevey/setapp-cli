@@ -154,12 +154,12 @@ enum Database {
             JOIN Z_1SETAPPCATEGORIES j ON j.Z_1APPLICATIONS = a.Z_PK
             JOIN ZSETAPPCATEGORY c ON c.Z_PK = j.Z_20SETAPPCATEGORIES
             WHERE a.ZBUNDLEIDENTIFIER IS NOT NULL
-              AND (
+            AND (
                 LOWER(a.ZNAME) LIKE LOWER(?)
                 OR LOWER(a.ZTAGLINE) LIKE LOWER(?)
                 OR LOWER(a.ZJOINEDKEYWORDS) LIKE LOWER(?)
-              )
-              AND LOWER(c.ZNAME) = LOWER(?)
+            )
+            AND LOWER(c.ZNAME) = LOWER(?)
             ORDER BY LOWER(a.ZNAME)
             """
         } else {
@@ -167,11 +167,11 @@ enum Database {
             SELECT a.ZNAME, a.ZBUNDLEIDENTIFIER, a.ZIDENTIFIER, a.ZTAGLINE
             FROM ZAPP a
             WHERE a.ZBUNDLEIDENTIFIER IS NOT NULL
-              AND (
+            AND (
                 LOWER(a.ZNAME) LIKE LOWER(?)
                 OR LOWER(a.ZTAGLINE) LIKE LOWER(?)
                 OR LOWER(a.ZJOINEDKEYWORDS) LIKE LOWER(?)
-              )
+            )
             ORDER BY LOWER(a.ZNAME)
             """
         }
