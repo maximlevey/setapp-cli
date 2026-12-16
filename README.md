@@ -47,7 +47,7 @@ From version 3.53.0, Setapp only accepts install and remove requests from its ow
 - Setapp.app itself isn't changed and keeps updating as usual. The Setapp window may briefly lose its connection while a command runs.
 - `list`, `search`, `check` and the read-only `bundle` commands don't use the agent and are unaffected.
 
-`setapp-cli` tries Setapp's download server first, then the storage behind it. If both stop working, set `SETAPP_AGENT_SOURCE` to another URL or to a local copy of `Setapp-146.zip`; it must match the same checksum. To remove the agent, delete the folder above.
+`setapp-cli` tries Setapp's download server first, then the storage behind it, then a copy of the same file saved on the [Wayback Machine](https://web.archive.org/web/20261216223833/https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip). Every copy must match the same checksum. If none of them work, set `SETAPP_AGENT_SOURCE` to another URL or to a local copy of `Setapp-146.zip`. To remove the agent, delete the folder above.
 
 ## Documentation
 
