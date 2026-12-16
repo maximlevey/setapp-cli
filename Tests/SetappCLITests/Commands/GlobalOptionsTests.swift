@@ -7,6 +7,7 @@ final class GlobalOptionsTests: XCTestCase {
     override func tearDown() {
         Printer.isVerbose = false
         Printer.isDebug = false
+        SetappEnvironment.appPathOverride = nil
         super.tearDown()
     }
 
@@ -45,6 +46,12 @@ final class GlobalOptionsTests: XCTestCase {
     }
 
     // MARK: - Apply
+
+    func testApplySetsSetappPath() throws {
+        let options = try GlobalOptions.parse(["--setapp-path", "/Custom/Setapp.app"])
+        options.apply()
+        XCTAssertEqual(SetappEnvironment.appPathOverride, "/Custom/Setapp.app")
+    }
 
     func testApplySetsVerboseOnPrinter() throws {
         let options = try GlobalOptions.parse(["--verbose"])
