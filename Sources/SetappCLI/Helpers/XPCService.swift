@@ -24,13 +24,17 @@ enum XPCService {
     static let tierName: String = "AppsManagement"
 
     /// Timeout in seconds for install requests.
+    ///
+    /// Setapp replies once the app is fully installed. While the 3.52.3 agent
+    /// stands in, setapp-cli waits however long that takes instead, because
+    /// giving up would stop the agent and the download with it.
     private static let timeoutInstall: TimeInterval = 180
 
     /// Timeout in seconds for uninstall requests.
     private static let timeoutUninstall: TimeInterval = 60
 
     /// Timeout in seconds for fetch-app-by-ID requests.
-    private static let timeoutFetch: TimeInterval = 30
+    static let timeoutFetch: TimeInterval = 30
 
     // MARK: - Framework Loading
 
@@ -136,154 +140,6 @@ extension XPCService {
     }
 }
 
-// MARK: - Request Sending
-
-extension XPCService {
-    /// Send a request via the adaptor and wait for a response.
-    ///
-    /// Runs CFRunLoop to process XPC events until a response arrives or timeout.
-    /// If `terminateOnReportClass` is set, also completes when a report of that
-    /// class arrives (used for uninstall completion reports).
-    private static func sendRequest(
-        _ request: AnyObject,
-        via adaptor: AnyObject,
-        timeout: TimeInterval,
-        terminateOnReportClass: String? = nil
-    ) -> AnyObject? {
-        var responseValue: AnyObject?
-        var completed: Bool = false
-
-        Printer.debug("Sending request...")
-
-        AdaptorPerformRequest(
-            adaptor,
-            request,
-            { report in
-                guard let report else {
-                    return
-                }
-                let reportClass: String = .init(cString: object_getClassName(report as AnyObject))
-                Printer.debug("Report received: \(reportClass)")
-
-                if let terminateClass: String = terminateOnReportClass, reportClass == terminateClass {
-                    Printer.debug("Completion report \(terminateClass) received")
-                    responseValue = report as AnyObject
-                    completed = true
-                    CFRunLoopStop(CFRunLoopGetMain())
-                }
-            },
-            { response in
-                responseValue = response as AnyObject?
-                completed = true
-                CFRunLoopStop(CFRunLoopGetMain())
-            }
-        )
-
-        let deadline: Date = .init(timeIntervalSinceNow: timeout)
-        while !completed, Date() < deadline {
-            let remaining: TimeInterval = deadline.timeIntervalSinceNow
-            if remaining <= 0 {
-                break
-            }
-            CFRunLoopRunInMode(.defaultMode, min(remaining, 1.0), true)
-        }
-
-        if !completed {
-            Printer.debug("Request timed out after \(timeout)s")
-        }
-
-        return responseValue
-    }
-
-    /// Whether an error means Setapp does not accept this program as a client.
-    ///
-    /// Setapp describes this as a missing account, which is misleading.
-    static func isClientRejection(_ error: NSError) -> Bool {
-        error.userInfo["MPErrorAccessibilityIdentifier"] as? String == "error.system-integrity-violated"
-    }
-
-    /// Check an XPC response for errors and throw if found.
-    private static func checkResponse(_ response: AnyObject) throws {
-        let errorSel: Selector = NSSelectorFromString("error")
-        if
-            response.responds(to: errorSel),
-            let error: AnyObject = response.perform(errorSel)?.takeUnretainedValue() {
-            if let nsError = error as? NSError, isClientRejection(nsError) {
-                throw SetappError.clientRejected
-            }
-            let desc: String = (error as AnyObject)
-                .perform(NSSelectorFromString("localizedDescription"))?
-                .takeUnretainedValue() as? String ?? "\(error)"
-            throw SetappError.xpcRequestFailed(message: desc)
-        }
-    }
-
-    /// Fetch an app's catalogue entry by numeric ID.
-    private static func fetchAppObject(
-        id: Int, adaptor: AnyObject, serviceID: AnyObject
-    ) throws -> AnyObject {
-        guard let reqClass: AnyClass = NSClassFromString("AFXFetchAppByIDRequest") else {
-            throw SetappError.xpcRequestFailed(message: "AFXFetchAppByIDRequest class not found")
-        }
-
-        guard
-            let allocated: AnyObject = (reqClass as AnyObject)
-                .perform(NSSelectorFromString("alloc"))?.takeUnretainedValue(),
-            let request: AnyObject = allocated
-                .perform(NSSelectorFromString("init"))?.takeUnretainedValue()
-        else {
-            throw SetappError.xpcRequestFailed(
-                message: "Failed to instantiate AFXFetchAppByIDRequest"
-            )
-        }
-
-        _ = request.perform(NSSelectorFromString("setAppID:"), with: NSNumber(value: id))
-        _ = request.perform(NSSelectorFromString("setServiceID:"), with: serviceID)
-        _ = request.perform(
-            NSSelectorFromString("setRequestingTierName:"),
-            with: tierName as NSString
-        )
-
-        Printer.debug("Fetching app by ID \(id)")
-
-        guard
-            let responseRaw: AnyObject = sendRequest(
-                request,
-                via: adaptor,
-                timeout: timeoutFetch
-            ) else {
-            throw SetappError.xpcRequestTimedOut(seconds: Int(timeoutFetch))
-        }
-
-        let responseObj: AnyObject = responseRaw as AnyObject
-        try checkResponse(responseObj)
-
-        // Unwrap MPValueOrError if present
-        let valueSel: Selector = NSSelectorFromString("value")
-        let appSel: Selector = NSSelectorFromString("app")
-
-        if
-            responseObj.responds(to: valueSel),
-            let value: AnyObject = responseObj.perform(valueSel)?.takeUnretainedValue() {
-            let valueObj: AnyObject = value as AnyObject
-            if
-                valueObj.responds(to: appSel),
-                let appObj: AnyObject = valueObj.perform(appSel)?.takeUnretainedValue() {
-                return appObj as AnyObject
-            }
-            return valueObj
-        }
-
-        if
-            responseObj.responds(to: appSel),
-            let appObj: AnyObject = responseObj.perform(appSel)?.takeUnretainedValue() {
-            return appObj as AnyObject
-        }
-
-        return responseObj
-    }
-}
-
 // MARK: - Public API
 
 extension XPCService {
@@ -326,12 +182,17 @@ extension XPCService {
 
         Printer.debug("Sending install request for app ID \(appID)")
 
+        let waitsUntilInstalled: Bool = SidecarAgent.isStandingIn
         guard
             let response: AnyObject = sendRequest(
                 request,
                 via: adaptor,
-                timeout: timeoutInstall
+                timeout: waitsUntilInstalled ? nil : timeoutInstall,
+                agentIsLoaded: SidecarAgent.isLoaded
             ) else {
+            if waitsUntilInstalled {
+                throw SetappError.sidecarFailed(message: "the agent stopped before the app finished installing")
+            }
             throw SetappError.xpcRequestTimedOut(seconds: Int(timeoutInstall))
         }
 
