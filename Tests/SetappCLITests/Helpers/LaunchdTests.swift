@@ -50,4 +50,8 @@ final class LaunchdTests: XCTestCase {
     func testWaitGivesUpAfterTimeout() {
         XCTAssertFalse(Launchd.wait(timeout: 0.2) { false })
     }
+
+    func testBootoutOfMissingJobReportsItWasNotLoaded() throws {
+        XCTAssertFalse(try Launchd.bootout(label: "io.github.maximlevey.setapp-cli.missing-test-job"))
+    }
 }

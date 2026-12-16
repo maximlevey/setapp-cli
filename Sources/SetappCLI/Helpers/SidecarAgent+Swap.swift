@@ -32,10 +32,10 @@ extension SidecarAgent {
         try plist.write(to: jobDefinition, options: .atomic)
     }
 
-    /// Stop Setapp's agent and start the 3.52.3 agent in its place.
-    static func swapIn() throws {
+    /// Stop Setapp's agent and start the 3.52.3 agent in its place. Returns whether Setapp's agent was loaded.
+    static func swapIn() throws -> Bool {
         try Launchd.bootout(label: label)
-        try Launchd.bootout(label: setappLabel)
+        let setappAgentWasLoaded: Bool = try Launchd.bootout(label: setappLabel)
         guard Launchd.wait(timeout: timeout, until: { Launchd.state(label: setappLabel) == nil }) else {
             throw SetappError.sidecarFailed(message: "Setapp's agent did not stop")
         }
@@ -49,6 +49,7 @@ extension SidecarAgent {
         guard started else {
             throw damagedAgentError() ?? SetappError.sidecarFailed(message: "the agent did not start")
         }
+        return setappAgentWasLoaded
     }
 
     /// Stop the 3.52.3 agent, put Setapp's catalog back and, if asked, start Setapp's agent again.
@@ -65,14 +66,18 @@ extension SidecarAgent {
                 return
             }
 
-            if Launchd.state(label: setappLabel) == nil {
-                do { try restoreCatalog() } catch { catalogFailure = error }
-            } else {
+            // The job definition doubles as the sign of an unfinished run, so remove it once the agent is gone.
+            try? FileManager.default.removeItem(at: jobDefinition)
+
+            let setappAgentIsLoaded: Bool = Launchd.state(label: setappLabel) != nil
+            if setappAgentIsLoaded {
                 discardSavedCatalog()
+            } else {
+                do { try restoreCatalog() } catch { catalogFailure = error }
             }
 
             let setappJobExists: Bool = FileManager.default.fileExists(atPath: URL.setappAgentJob.path)
-            if restartingSetappAgent, setappJobExists, Launchd.state(label: setappLabel) == nil {
+            if restartingSetappAgent, setappJobExists, !setappAgentIsLoaded {
                 do { try Launchd.bootstrap(plist: .setappAgentJob) } catch { restartFailure = error }
             }
         }
