@@ -5,10 +5,13 @@ import Security
 // MARK: - Download
 
 extension SidecarAgent {
-    /// Setapp 3.52.3 on Setapp's own download server.
-    static let archiveURL: String = "https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip"
+    /// Setapp 3.52.3 on Setapp's own download server, tried in order: its CDN, then the storage behind it.
+    static let archiveURLs: [String] = [
+        "https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip",
+        "https://s3-us-west-2.amazonaws.com/dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip"
+    ]
 
-    /// SHA-256 of that archive. A copy from anywhere else must match it.
+    /// SHA-256 of that archive. A copy from anywhere must match it.
     static let archiveSHA256: String = "1f1cf36d9f8cfca27a3f6f59b2932ad02f690f5f53216fca68080ce22dab557e"
 
     /// Environment variable giving another location for the archive, as a URL or a local path.
@@ -26,11 +29,18 @@ extension SidecarAgent {
             && FileManager.default.isExecutableFile(atPath: agentExecutable.path)
     }
 
+    /// Where to get the archive: only the given override, or else Setapp's own URLs in order.
+    static func archiveSources(override: String?) -> [String] {
+        guard let override, !override.isEmpty else {
+            return archiveURLs
+        }
+        return [override]
+    }
+
     /// Download Setapp 3.52.3, check that it is Setapp's, and keep its agent.
     static func install() throws {
-        let override: String? = ProcessInfo.processInfo.environment[archiveSourceVariable]
-        let source: String = override.flatMap { $0.isEmpty ? nil : $0 } ?? archiveURL
-        if isURL(source) {
+        let sources: [String] = archiveSources(override: ProcessInfo.processInfo.environment[archiveSourceVariable])
+        if sources.contains(where: isURL) {
             Printer.info("Downloading the agent from Setapp \(version) (about 110 MB, only needed once)")
         } else {
             Printer.info("Unpacking the agent from Setapp \(version)")
@@ -43,10 +53,7 @@ extension SidecarAgent {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
 
-        let archive: URL = try fetchArchive(from: source, into: work)
-        guard try sha256(of: archive) == archiveSHA256 else {
-            throw SetappError.sidecarFailed(message: "\(source) does not match the expected checksum")
-        }
+        let archive: URL = try fetchFirstArchive(from: sources, into: work)
 
         // The checksum and Setapp's signature are checked instead of quarantine, so a
         // copy downloaded with a browser doesn't leave the agent quarantined.
@@ -73,6 +80,30 @@ extension SidecarAgent {
             try FileManager.default.removeItem(at: agentBundle)
         }
         try FileManager.default.moveItem(at: agent, to: agentBundle)
+    }
+
+    /// Fetch the archive from the first source that has a copy matching the checksum.
+    private static func fetchFirstArchive(from sources: [String], into directory: URL) throws -> URL {
+        var failures: [String] = []
+        for source in sources {
+            do {
+                let archive: URL = try fetchArchive(from: source, into: directory)
+                guard try sha256(of: archive) == archiveSHA256 else {
+                    throw SetappError.sidecarFailed(message: "\(source) does not match the expected checksum")
+                }
+                return archive
+            } catch let SetappError.sidecarFailed(message) {
+                failures.append(message)
+            }
+            if source != sources.last {
+                Printer.verbose("Could not use \(source); trying the next download location")
+            }
+        }
+        var message: String = failures.joined(separator: "; ")
+        if sources == archiveURLs {
+            message += ". Set \(archiveSourceVariable) to another copy of Setapp-146.zip to use that instead."
+        }
+        throw SetappError.sidecarFailed(message: message)
     }
 
     /// Hex SHA-256 of a file, read in chunks.
