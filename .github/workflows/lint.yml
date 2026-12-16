@@ -15,9 +15,16 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v6
-      - uses: m-takuma/setup-swiftlint@1.0.0
-        with:
-          swiftlint-version: 0.61.0
+      - name: Install SwiftLint
+        env:
+          VERSION: 0.61.0
+          SHA256: 2342f3784307a02117e18f745fcd350c6acc6cab0e521c0c0e01c32a53a3b274
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/${VERSION}/portable_swiftlint.zip"
+          echo "${SHA256}  ${RUNNER_TEMP}/swiftlint.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" swiftlint -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
       - name: Print SwiftLint version
         run: swiftlint --version
       - name: Run SwiftLint

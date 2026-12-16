@@ -27,5 +27,5 @@ jobs:
         run: |
           swift build --configuration release --arch arm64 --arch x86_64
           BIN_PATH="$(swift build --configuration release --arch arm64 --arch x86_64 --show-bin-path)/setapp-cli"
-          lipo -verify_arch arm64 x86_64 "$BIN_PATH"
+          lipo "$BIN_PATH" -verify_arch arm64 x86_64
           "$BIN_PATH" --version
