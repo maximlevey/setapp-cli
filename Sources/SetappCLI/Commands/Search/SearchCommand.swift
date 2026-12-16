@@ -12,16 +12,21 @@ enum AppCategory: String, ExpressibleByArgument, CaseIterable {
     /// Creative tools.
     case create
     /// AI-powered apps.
-    case ai
+    case artificialIntelligence = "ai"
 
     /// The matching ZSETAPPCATEGORY.ZNAME value in the Setapp database.
     var dbName: String {
         switch self {
-        case .develop: "Develop"
-        case .optimize: "Optimize"
-        case .work: "Work"
-        case .create: "Create"
-        case .ai: "Solve with AI+"
+        case .develop:
+            "Develop"
+        case .optimize:
+            "Optimize"
+        case .work:
+            "Work"
+        case .create:
+            "Create"
+        case .artificialIntelligence:
+            "Solve with AI+"
         }
     }
 }
@@ -68,7 +73,7 @@ struct SearchCommand: ParsableCommand {
             return
         }
 
-        let nameWidth: Int = filtered.map { $0.name.count }.max() ?? 0
+        let nameWidth: Int = filtered.map(\.name.count).max() ?? 0
         let statusLabel: String = "[installed]"
         let statusWidth: Int = statusLabel.count
 

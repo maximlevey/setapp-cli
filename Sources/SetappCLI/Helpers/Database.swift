@@ -111,35 +111,7 @@ enum Database {
 
         let pattern: String = "%\(query)%"
 
-        let sql: String
-        if category != nil {
-            sql = """
-            SELECT DISTINCT a.ZNAME, a.ZBUNDLEIDENTIFIER, a.ZIDENTIFIER, a.ZTAGLINE
-            FROM ZAPP a
-            JOIN Z_1SETAPPCATEGORIES j ON j.Z_1APPLICATIONS = a.Z_PK
-            JOIN ZSETAPPCATEGORY c ON c.Z_PK = j.Z_20SETAPPCATEGORIES
-            WHERE a.ZBUNDLEIDENTIFIER IS NOT NULL
-              AND (
-                LOWER(a.ZNAME) LIKE LOWER(?)
-                OR LOWER(a.ZTAGLINE) LIKE LOWER(?)
-                OR LOWER(a.ZJOINEDKEYWORDS) LIKE LOWER(?)
-              )
-              AND LOWER(c.ZNAME) = LOWER(?)
-            ORDER BY LOWER(a.ZNAME)
-            """
-        } else {
-            sql = """
-            SELECT a.ZNAME, a.ZBUNDLEIDENTIFIER, a.ZIDENTIFIER, a.ZTAGLINE
-            FROM ZAPP a
-            WHERE a.ZBUNDLEIDENTIFIER IS NOT NULL
-              AND (
-                LOWER(a.ZNAME) LIKE LOWER(?)
-                OR LOWER(a.ZTAGLINE) LIKE LOWER(?)
-                OR LOWER(a.ZJOINEDKEYWORDS) LIKE LOWER(?)
-              )
-            ORDER BY LOWER(a.ZNAME)
-            """
-        }
+        let sql: String = searchSQL(filteredByCategory: category != nil)
 
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(database, sql, -1, &stmt, nil) == SQLITE_OK else {
@@ -168,5 +140,40 @@ enum Database {
             ))
         }
         return apps
+    }
+
+    /// The SQL used by `searchApps`, with an extra category join when filtering by category.
+    ///
+    /// - Parameter filteredByCategory: Whether the query binds a fourth category parameter.
+    /// - Returns: The SQL statement text.
+    private static func searchSQL(filteredByCategory: Bool) -> String {
+        if filteredByCategory {
+            """
+            SELECT DISTINCT a.ZNAME, a.ZBUNDLEIDENTIFIER, a.ZIDENTIFIER, a.ZTAGLINE
+            FROM ZAPP a
+            JOIN Z_1SETAPPCATEGORIES j ON j.Z_1APPLICATIONS = a.Z_PK
+            JOIN ZSETAPPCATEGORY c ON c.Z_PK = j.Z_20SETAPPCATEGORIES
+            WHERE a.ZBUNDLEIDENTIFIER IS NOT NULL
+              AND (
+                LOWER(a.ZNAME) LIKE LOWER(?)
+                OR LOWER(a.ZTAGLINE) LIKE LOWER(?)
+                OR LOWER(a.ZJOINEDKEYWORDS) LIKE LOWER(?)
+              )
+              AND LOWER(c.ZNAME) = LOWER(?)
+            ORDER BY LOWER(a.ZNAME)
+            """
+        } else {
+            """
+            SELECT a.ZNAME, a.ZBUNDLEIDENTIFIER, a.ZIDENTIFIER, a.ZTAGLINE
+            FROM ZAPP a
+            WHERE a.ZBUNDLEIDENTIFIER IS NOT NULL
+              AND (
+                LOWER(a.ZNAME) LIKE LOWER(?)
+                OR LOWER(a.ZTAGLINE) LIKE LOWER(?)
+                OR LOWER(a.ZJOINEDKEYWORDS) LIKE LOWER(?)
+              )
+            ORDER BY LOWER(a.ZNAME)
+            """
+        }
     }
 }
