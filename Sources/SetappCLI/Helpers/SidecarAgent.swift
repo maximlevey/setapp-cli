@@ -61,6 +61,13 @@ enum SidecarAgent {
         directory.appendingPathComponent("\(label).plist")
     }
 
+    /// Whether the 3.52.3 agent is standing in for Setapp's in this process.
+    static var isStandingIn: Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return isActive
+    }
+
     /// Held by whichever setapp-cli process is using the 3.52.3 agent.
     static var lockFile: URL {
         directory.appendingPathComponent("agent.lock")
@@ -75,6 +82,11 @@ extension SidecarAgent {
         FileManager.default.directoryExists(
             at: frameworksDirectory.appendingPathComponent(lockdownFramework).path
         )
+    }
+
+    /// Whether the 3.52.3 agent's job is loaded.
+    static func isLoaded() -> Bool {
+        Launchd.state(label: label) != nil
     }
 
     /// Send a request to Setapp's agent, with the 3.52.3 agent standing in if Setapp's would refuse it.
@@ -211,6 +223,9 @@ extension SidecarAgent {
             signal(number, SIG_IGN)
             let source: DispatchSourceSignal = DispatchSource.makeSignalSource(signal: number, queue: .global())
             source.setEventHandler {
+                if isStandingIn {
+                    Printer.warning("Stopped. Restoring Setapp's agent; any install in progress won't finish.")
+                }
                 deactivate()
                 exit(128 + number)
             }
