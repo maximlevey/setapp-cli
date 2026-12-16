@@ -62,9 +62,7 @@ Bug reports and pull requests are welcome. For anything large, open an [issue](h
 1. Fork the repo and create a branch from `main`.
 2. Make your change, with tests where it makes sense.
 3. Run `swift test` and `make lint` (needs [SwiftLint](https://github.com/realm/SwiftLint) and [SwiftFormat](https://github.com/nicklockwood/SwiftFormat)).
-4. Open a pull request using the template that fits: [bug fix](.github/PULL_REQUEST_TEMPLATE/bug_fix.md) or [feature](.github/PULL_REQUEST_TEMPLATE/feature.md).
-
-GitHub doesn't offer a choice of template, so add `&template=bug_fix.md` or `&template=feature.md` to the URL of the page where you open the pull request (use `?` instead of `&` if the URL has no `?` yet), or paste the template in.
+4. Open a pull request and fill in the template, deleting any sections that don't apply.
 
 ## License
 
