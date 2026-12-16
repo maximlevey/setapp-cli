@@ -70,6 +70,7 @@ extension XPCService {
         results.append(diagAFXClasses())
         results.append(diagExpectedSelectors())
         results.append(diagAdaptorProbe(dlopenOK: dlopenOK.ok))
+        results.append(diagSidecarAgent())
         results.append(diagCrashReports())
 
         let jsonDict: [String: Any] = ["diag": results]
@@ -192,6 +193,18 @@ extension XPCService {
             result["error"] = "CreateAdaptor returned nil"
         }
         return result
+    }
+
+    /// Whether the installed agent refuses setapp-cli, and the state of the agent from Setapp 3.52.3.
+    private static func diagSidecarAgent() -> [String: Any] {
+        [
+            "check": "sidecarAgent",
+            "needed": SidecarAgent.isNeeded(),
+            "installed": SidecarAgent.isInstalled,
+            "version": SidecarAgent.version,
+            "path": SidecarAgent.agentBundle.path,
+            "loaded": Launchd.state(label: SidecarAgent.label) != nil
+        ]
     }
 
     /// Scan DiagnosticReports for any crash logs related to setapp-cli or setapp-xpc.
