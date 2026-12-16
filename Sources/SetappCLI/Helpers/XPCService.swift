@@ -186,12 +186,22 @@ extension XPCService {
         return responseValue
     }
 
+    /// Whether an error means Setapp does not accept this program as a client.
+    ///
+    /// Setapp describes this as a missing account, which is misleading.
+    static func isClientRejection(_ error: NSError) -> Bool {
+        error.userInfo["MPErrorAccessibilityIdentifier"] as? String == "error.system-integrity-violated"
+    }
+
     /// Check an XPC response for errors and throw if found.
     private static func checkResponse(_ response: AnyObject) throws {
         let errorSel: Selector = NSSelectorFromString("error")
         if
             response.responds(to: errorSel),
             let error: AnyObject = response.perform(errorSel)?.takeUnretainedValue() {
+            if let nsError = error as? NSError, isClientRejection(nsError) {
+                throw SetappError.clientRejected
+            }
             let desc: String = (error as AnyObject)
                 .perform(NSSelectorFromString("localizedDescription"))?
                 .takeUnretainedValue() as? String ?? "\(error)"

@@ -28,9 +28,17 @@ SUBCOMMANDS:
   remove                  Uninstall a Setapp app.
   reinstall               Uninstall then reinstall a Setapp app.
   list                    List installed Setapp apps.
+  search                  Search the Setapp catalogue.
   check                   Find locally installed apps that are available via Setapp.
   bundle                  Manage AppList files for saving and restoring app lists.
+  diag                    Print diagnostics about the connection to Setapp as JSON.
 ```
+
+If Setapp.app is somewhere `setapp-cli` can't find it, pass `--setapp-path` or set `SETAPP_APP_PATH`.
+
+### Known limitation
+
+Recent versions of Setapp (seen with 3.57.2) only accept requests from Setapp's own apps. With those versions, anything that installs or removes apps fails; `list`, `search`, `check` and the read-only `bundle` commands still work. See [issue 5](https://github.com/maximlevey/setapp-cli/issues/5).
 
 ## Documentation
 
