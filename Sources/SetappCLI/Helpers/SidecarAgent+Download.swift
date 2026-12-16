@@ -5,10 +5,12 @@ import Security
 // MARK: - Download
 
 extension SidecarAgent {
-    /// Setapp 3.52.3 on Setapp's own download server, tried in order: its CDN, then the storage behind it.
+    /// Where to download Setapp 3.52.3, tried in order: Setapp's download server, the storage behind
+    /// it, then the Wayback Machine's copy of the same file (`id_` returns the original bytes).
     static let archiveURLs: [String] = [
         "https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip",
-        "https://s3-us-west-2.amazonaws.com/dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip"
+        "https://s3-us-west-2.amazonaws.com/dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip",
+        "https://web.archive.org/web/20261216223833id_/https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip"
     ]
 
     /// SHA-256 of that archive. A copy from anywhere must match it.
