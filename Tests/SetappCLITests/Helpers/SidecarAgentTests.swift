@@ -79,6 +79,25 @@ final class SidecarAgentTests: XCTestCase {
         XCTAssertThrowsError(try SidecarAgent.verifySignature(of: app))
     }
 
+    // MARK: - Download sources
+
+    func testDownloadsFromSetappsServersInOrder() {
+        XCTAssertEqual(SidecarAgent.archiveSources(override: nil), SidecarAgent.archiveURLs)
+        XCTAssertEqual(SidecarAgent.archiveSources(override: ""), SidecarAgent.archiveURLs)
+        XCTAssertGreaterThan(SidecarAgent.archiveURLs.count, 1, "There should be a fallback location")
+    }
+
+    func testOverrideReplacesSetappsServers() {
+        XCTAssertEqual(SidecarAgent.archiveSources(override: "~/Setapp-146.zip"), ["~/Setapp-146.zip"])
+    }
+
+    func testEveryDownloadLocationIsTheSameHTTPSArchive() {
+        for url in SidecarAgent.archiveURLs {
+            XCTAssertTrue(url.hasPrefix("https://"), url)
+            XCTAssertTrue(url.hasSuffix("/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip"), url)
+        }
+    }
+
     // MARK: - perform
 
     func testPerformStandsInFirstWhenNeeded() throws {
