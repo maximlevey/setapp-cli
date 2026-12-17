@@ -10,6 +10,14 @@ Install and manage [Setapp](https://setapp.com) apps from the command line. Save
 
 ### Installation
 
+With [Homebrew](https://brew.sh):
+
+```sh
+brew install maximlevey/tap/setapp-cli
+```
+
+Or with the install script, which puts the latest release in `~/.local/bin`:
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/maximlevey/setapp-cli/main/install.sh | bash
 ```
