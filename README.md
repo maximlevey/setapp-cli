@@ -62,3 +62,7 @@ A good way to start is:
 - [open a pull request](https://github.com/maximlevey/setapp-cli/compare) and fill in the template, deleting any sections that don't apply
 
 For a bug fix or something small, you don't need to open an issue first: just open a pull request. For anything larger, [open an issue](https://github.com/maximlevey/setapp-cli/issues) first so we can agree on the approach.
+
+## License
+
+setapp-cli is under the [MIT License](LICENSE).
