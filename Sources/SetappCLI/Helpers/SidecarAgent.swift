@@ -41,14 +41,14 @@ enum SidecarAgent {
     /// Handlers that put Setapp's agent back if the command is interrupted.
     private static var signalSources: [DispatchSourceSignal] = []
 
-    /// Directory holding the 3.52.3 agent once downloaded, and the files a run needs while it stands in.
+    /// Directory holding Setapp 3.52.3 once downloaded, and the files a run needs while the agent stands in.
     static var directory: URL {
         URL.setappCLISupportDirectory.appendingPathComponent("sidecar")
     }
 
-    /// The 3.52.3 agent's app bundle: unpacked from the archive installed with setapp-cli if there is one, or else downloaded.
+    /// The 3.52.3 agent's app bundle, unpacked from Setapp 3.52.3's archive.
     static var agentBundle: URL {
-        bundledArchive == nil ? downloadedAgent : unpackedAgent
+        unpackedAgent
     }
 
     /// The 3.52.3 agent's executable.
