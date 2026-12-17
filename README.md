@@ -16,12 +16,6 @@ With [Homebrew](https://brew.sh):
 brew install maximlevey/tap/setapp-cli
 ```
 
-Or with the install script, which puts the latest release in `~/.local/bin`:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/maximlevey/setapp-cli/main/install.sh | bash
-```
-
 ### Uninstalling
 
 ```sh
@@ -65,7 +59,7 @@ From version 3.53.0, Setapp only accepts install and remove requests from its ow
 
 - `setapp-cli` keeps Setapp 3.52.3's archive (about 110 MB) and, when the agent is needed, unpacks it to the temporary folder and checks it's signed by Setapp. If macOS clears the temporary folder, it's unpacked again.
 - Installed with Homebrew, the formula downloads the archive from Setapp's own servers, checks its SHA-256, and keeps it inside setapp-cli's own install. `brew uninstall setapp-cli` removes it.
-- Otherwise, the first time it's needed, `setapp-cli` downloads the archive itself, checks its SHA-256, and keeps it in `~/Library/Application Support/setapp-cli/sidecar/`.
+- Downloaded from the releases page or built from source, the first time it's needed, `setapp-cli` downloads the archive itself, checks its SHA-256, and keeps it in `~/Library/Application Support/setapp-cli/sidecar/`.
 - While a command installs or removes apps, Setapp's agent is stopped and the 3.52.3 agent takes its place. It uses the same account, so you stay signed in. When the command ends, Setapp's own agent starts again, usually within a few seconds. If a command is killed before it can do that, the next `setapp-cli` command does it.
 - The 3.52.3 agent rewrites Setapp's app catalog in its older format, which drops details newer versions show, such as each app's privacy policy. `setapp-cli` keeps a copy of the catalog while the older agent runs and puts it back afterwards.
 - Only one `setapp-cli` command uses the agent at a time. Another command that installs or removes apps waits for the first to finish.
