@@ -14,6 +14,7 @@ struct SetappCLI: ParsableCommand {
             setapp-cli bundle dump           Save installed apps to a AppList file
             setapp-cli bundle install        Install all apps from a AppList file
             setapp-cli check                 Find apps available via Setapp
+            setapp-cli uninstall             Remove setapp-cli itself
         """,
         version: "2.3.0",
         subcommands: [
@@ -24,7 +25,8 @@ struct SetappCLI: ParsableCommand {
             SearchCommand.self,
             CheckCommand.self,
             BundleCommand.self,
-            DiagCommand.self
+            DiagCommand.self,
+            UninstallCommand.self
         ]
     )
 

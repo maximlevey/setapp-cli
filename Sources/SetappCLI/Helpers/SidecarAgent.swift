@@ -204,6 +204,16 @@ extension SidecarAgent {
         return true
     }
 
+    /// Run `body` holding the lock file, so no other setapp-cli command uses the 3.52.3 agent meanwhile.
+    /// Throws instead of waiting when another command holds it.
+    static func withoutOtherCommands(_ body: () throws -> Void) throws {
+        guard try acquireLock(waiting: false) else {
+            throw SetappError.generalError(message: "Another setapp-cli command is running. Try again once it finishes.")
+        }
+        defer { releaseLock() }
+        try body()
+    }
+
     /// Let other setapp-cli processes use the 3.52.3 agent.
     private static func releaseLock() {
         guard lockDescriptor >= 0 else {

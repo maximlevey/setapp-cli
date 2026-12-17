@@ -4,7 +4,7 @@ import Foundation
 struct RemoveCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "remove",
-        abstract: "Uninstall a Setapp app."
+        abstract: "Remove a Setapp app."
     )
 
     @OptionGroup var globals: GlobalOptions
