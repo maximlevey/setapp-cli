@@ -1,86 +1,64 @@
 # setapp-cli
 
-![macOS](https://img.shields.io/badge/macOS-12%2B-blue)
-![Swift](https://img.shields.io/badge/swift-5.9-orange)
-![License](https://img.shields.io/badge/license-MIT-green)
+[![Latest GitHub release](https://img.shields.io/github/release/maximlevey/setapp-cli.svg)](https://github.com/maximlevey/setapp-cli/releases)
+[![MIT License](https://img.shields.io/github/license/maximlevey/setapp-cli)](LICENSE)
+![macOS 12+](https://img.shields.io/badge/macOS-12%2B-blue)
 
-Install and manage [Setapp](https://setapp.com) apps from the command line. Save your app list to an AppList file, check it into your dotfiles, and restore it on a new Mac -- like Homebrew, but for Setapp.
-
-## Quick start
-
-### Installation
-
-With [Homebrew](https://brew.sh):
+Install and manage [Setapp](https://setapp.com) apps from the command line.
 
 ```sh
 brew install maximlevey/tap/setapp-cli
 ```
 
-### Usage
+Paste that in a macOS Terminal. `setapp-cli` needs Setapp installed and signed in, on macOS 12 or later. Read about [other installation options](https://github.com/maximlevey/setapp-cli/wiki/Installation).
 
-```
-USAGE: setapp-cli <subcommand>
+### What does setapp-cli do?
 
-OPTIONS:
-  --version               Show the version.
-  -h, --help              Show help information.
+`setapp-cli` installs, removes and reinstalls Setapp apps without opening Setapp, so you can script them. It finds apps by name in Setapp's catalogue and tells Setapp to install them, the same way the Setapp app does.
 
-SUBCOMMANDS:
-  install                 Install a Setapp app.
-  remove                  Uninstall a Setapp app.
-  reinstall               Uninstall and then reinstall a Setapp app.
-  list                    List all installed Setapp apps.
-  search                  Search the Setapp catalogue for text.
-  check                   List apps you have that Setapp also offers.
-  bundle                  Save and restore your Setapp apps with an AppList.
-  diag                    Print diagnostics about the connection to Setapp.
-  uninstall               Uninstall setapp-cli itself.
+```console
+$ setapp-cli install Weave
+==> Installing Weave
+Weave was successfully installed!
+$ setapp-cli list
+CleanShot X  Weave
 ```
 
-If Setapp.app is somewhere `setapp-cli` can't find it, pass `--setapp-path` or set `SETAPP_APP_PATH`.
+`setapp-cli check` lists apps you already have in `/Applications` that Setapp also offers, and `setapp-cli check --install` installs Setapp's versions of them.
 
+### AppList
 
-### Setapp 3.53.0 and later
+An AppList is a plain-text list of Setapp apps, one per line, like a Homebrew Brewfile. Write one from the apps you have, keep it in your dotfiles, and install everything in it on a new Mac:
 
-From version 3.53.0, Setapp only accepts install and remove requests from its own apps (see [issue 5](https://github.com/maximlevey/setapp-cli/issues/5)). To keep working with these versions, `setapp-cli` borrows the background agent from Setapp 3.52.3, the last version without that check:
+```sh
+setapp-cli bundle dump      # writes ~/.setapp/AppList
+setapp-cli bundle install   # installs everything in it
+```
 
-- `setapp-cli` keeps Setapp 3.52.3's archive (about 110 MB) and, when the agent is needed, unpacks it to the temporary folder and checks it's signed by Setapp. If macOS clears the temporary folder, it's unpacked again.
-- Installed with Homebrew, the formula downloads the archive from Setapp's own servers, checks its SHA-256, and keeps it inside setapp-cli's own install. `brew uninstall setapp-cli` removes it.
-- Downloaded from the releases page or built from source, the first time it's needed, `setapp-cli` downloads the archive itself, checks its SHA-256, and keeps it in `~/Library/Application Support/setapp-cli/sidecar/`.
-- While a command installs or removes apps, Setapp's agent is stopped and the 3.52.3 agent takes its place. It uses the same account, so you stay signed in. When the command ends, Setapp's own agent starts again, usually within a few seconds. If a command is killed before it can do that, the next `setapp-cli` command does it.
-- The 3.52.3 agent rewrites Setapp's app catalog in its older format, which drops details newer versions show, such as each app's privacy policy. `setapp-cli` keeps a copy of the catalog while the older agent runs and puts it back afterwards.
-- Only one `setapp-cli` command uses the agent at a time. Another command that installs or removes apps waits for the first to finish.
-- Setapp.app itself isn't changed and keeps updating as usual. The Setapp window may briefly lose its connection while a command runs.
-- `list`, `search`, `check` and the read-only `bundle` commands don't use the agent and are unaffected.
-
-`setapp-cli` tries Setapp's download server first, then the storage behind it, then a copy of the same file saved on the [Wayback Machine](https://web.archive.org/web/20261216223833/https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip). Every copy must match the same checksum. If none of them work, set `SETAPP_AGENT_SOURCE` to another URL or to a local copy of `Setapp-146.zip`. To remove a downloaded archive, delete the folder above. Nothing else is left behind once a command finishes.
+`setapp-cli bundle check` says whether everything in your AppList is installed, and `setapp-cli bundle cleanup` lists the Setapp apps that aren't in it.
 
 ## Documentation
 
-See the [wiki](https://github.com/maximlevey/setapp-cli/wiki) for full documentation.
+Read the `setapp-cli` manual with `setapp-cli help`, or `setapp-cli help <command>` for a single command.
 
-## Building and testing
-
-Run `make build` for a universal release, or `swift build` for a debug build.
-The CLI discovers the current user's Setapp framework directory at startup;
-downloaded binaries do not need a framework path embedded by the builder.
-
-Run `swift test` for unit tests and `./Tests/Scripts/test-framework-loading.sh` for a
-framework-loading regression test that does not require Setapp or an account.
-The regression test covers transitive frameworks, sibling dylibs, paths with
-spaces, and preserving arguments across the startup relaunch.
+Read [installation](https://github.com/maximlevey/setapp-cli/wiki/Installation),
+[usage](https://github.com/maximlevey/setapp-cli/wiki/Usage),
+[AppLists](https://github.com/maximlevey/setapp-cli/wiki/AppLists),
+[troubleshooting](https://github.com/maximlevey/setapp-cli/wiki/Troubleshooting)
+and [how it works](https://github.com/maximlevey/setapp-cli/wiki/How-it-works),
+including [Setapp 3.53.0 and later](https://github.com/maximlevey/setapp-cli/wiki/Setapp-3.53.0-and-later), on the [wiki](https://github.com/maximlevey/setapp-cli/wiki).
 
 ## Contributing
 
-Bug reports and pull requests are welcome. For anything large, open an [issue](https://github.com/maximlevey/setapp-cli/issues) first so we can agree on the approach.
+Bug reports and pull requests are welcome.
 
-1. Fork the repo and create a branch from `main`.
-2. Make your change, with tests where it makes sense.
-3. Run `swift test` and `make lint` (needs [SwiftLint](https://github.com/realm/SwiftLint) and [SwiftFormat](https://github.com/nicklockwood/SwiftFormat)).
-4. Open a pull request and fill in the template, deleting any sections that don't apply.
+First, read [Building](https://github.com/maximlevey/setapp-cli/wiki/Building) on the wiki for how to build and test `setapp-cli`.
 
-## License
+A good way to start is:
 
-[MIT License](LICENSE)
+- fork the repo and create a branch from `main`
+- make your change, with tests where it makes sense
+- run `swift test` and `make lint` (needs [SwiftLint](https://github.com/realm/SwiftLint) and [SwiftFormat](https://github.com/nicklockwood/SwiftFormat))
+- [open a pull request](https://github.com/maximlevey/setapp-cli/compare) and fill in the template, deleting any sections that don't apply
 
-Copyright (c) 2026 Maxim Levey
+For a bug fix or something small, you don't need to open an issue first: just open a pull request. For anything larger, [open an issue](https://github.com/maximlevey/setapp-cli/issues) first so we can agree on the approach.
