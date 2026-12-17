@@ -1,3 +1,17 @@
+# On a v* tag: builds the universal binary, publishes a GitHub release with
+# the archive, then points the Homebrew formula in maximlevey/homebrew-tap at
+# it, so `brew upgrade` picks it up.
+#
+# Secrets, loaded from 1Password. The one repository secret is
+# OP_SERVICE_ACCOUNT_TOKEN (Settings > Secrets and variables > Actions). Where each one lives is
+# set by repository variables (the Variables tab), each holding an op://
+# reference such as op://Homelab/<item>/<field>, so nothing here names a
+# vault or item.
+# A secret whose variable is unset is not loaded.
+#   HOMEBREW_TAP_TOKEN (variable OP_REF_HOMEBREW_TAP_TOKEN)
+#       A fine-grained token with Contents read and write on
+#       maximlevey/homebrew-tap.
+#       Without it, update the formula by hand (the tap's Bump workflow).
 name: Release
 
 on:
@@ -11,9 +25,15 @@ jobs:
     runs-on: macos-15
     permissions:
       contents: write
+    env:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
 
     steps:
       - uses: actions/checkout@v6
+      - name: Load secrets from 1Password
+        uses: 1password/load-secrets-action@v4
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ vars.OP_REF_HOMEBREW_TAP_TOKEN }}
       - name: Build
         run: |
           swift build \
@@ -38,3 +58,33 @@ jobs:
         with:
           generate_release_notes: true
           files: setapp-cli-*-macos-universal.tar.gz
+      - name: Update the Homebrew formula
+        env:
+          TAP_TOKEN: ${{ env.HOMEBREW_TAP_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ -z "${TAP_TOKEN}" ]]; then
+            echo "::notice::No HOMEBREW_TAP_TOKEN secret: update Formula/${GITHUB_REPOSITORY#*/}.rb in maximlevey/homebrew-tap by hand."
+            exit 0
+          fi
+          app="${GITHUB_REPOSITORY#*/}"
+          archive="$(basename setapp-cli-*-macos-universal.tar.gz)"
+          sha="$(shasum -a 256 "${archive}" | cut -d' ' -f1)"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${archive}"
+          git clone --depth 1 \
+            "https://x-access-token:${TAP_TOKEN}@github.com/maximlevey/homebrew-tap.git" \
+            "${RUNNER_TEMP}/tap"
+          cd "${RUNNER_TEMP}/tap"
+          formula="Formula/${app}.rb"
+          sed -i '' -E \
+            -e "s|^  url \"[^\"]*\"|  url \"${url}\"|" \
+            -e "s|^  sha256 \"[^\"]*\"|  sha256 \"${sha}\"|" \
+            "${formula}"
+          if git diff --quiet; then
+            echo "Formula already points at ${TAG}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -am "${app} ${TAG#v}"
+          git push origin HEAD
