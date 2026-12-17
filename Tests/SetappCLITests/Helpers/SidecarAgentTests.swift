@@ -200,29 +200,36 @@ final class SidecarAgentTests: XCTestCase {
 
     // MARK: - Locations
 
-    func testFindsTheAgentInstalledNextToTheExecutableThroughASymlink() throws {
+    func testFindsTheArchiveInstalledNextToTheExecutableThroughASymlink() throws {
         let tmp = TempDirectory()
         let fileManager: FileManager = .default
         let keg: URL = tmp.url.appendingPathComponent("Cellar/setapp-cli/2.3.0")
         let executable: URL = keg.appendingPathComponent("bin/setapp-cli")
-        let agent: URL = keg.appendingPathComponent("libexec/sidecar/\(SidecarAgent.version)/Setapp.app")
+        let archive: URL = keg.appendingPathComponent("libexec/Setapp-146.zip")
         try fileManager.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try fileManager.createDirectory(at: agent, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: archive.deletingLastPathComponent(), withIntermediateDirectories: true)
         fileManager.createFile(atPath: executable.path, contents: Data())
+        fileManager.createFile(atPath: archive.path, contents: Data())
         let link: URL = tmp.url.appendingPathComponent("bin/setapp-cli")
         try fileManager.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fileManager.createSymbolicLink(at: link, withDestinationURL: executable)
 
-        let found: URL? = SidecarAgent.bundledAgent(nextTo: link)
+        let found: URL? = SidecarAgent.bundledArchive(nextTo: link)
 
-        XCTAssertEqual(found?.resolvingSymlinksInPath().path, agent.resolvingSymlinksInPath().path)
+        XCTAssertEqual(found?.resolvingSymlinksInPath().path, archive.resolvingSymlinksInPath().path)
     }
 
-    func testNoAgentNextToAnExecutableInstalledWithoutOne() {
+    func testNoArchiveNextToAnExecutableInstalledWithoutOne() {
         let tmp = TempDirectory()
         let executable: URL = tmp.createFile(named: "setapp-cli", content: "")
-        XCTAssertNil(SidecarAgent.bundledAgent(nextTo: executable))
-        XCTAssertNil(SidecarAgent.bundledAgent(nextTo: nil))
+        XCTAssertNil(SidecarAgent.bundledArchive(nextTo: executable))
+        XCTAssertNil(SidecarAgent.bundledArchive(nextTo: nil))
+    }
+
+    func testAnArchiveInstalledWithSetappCLIIsUnpackedToTheTemporaryFolder() {
+        let temporary: String = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path
+        XCTAssertTrue(SidecarAgent.unpackedAgent.resolvingSymlinksInPath().path.hasPrefix(temporary))
+        XCTAssertTrue(SidecarAgent.lockFile.resolvingSymlinksInPath().path.hasPrefix(temporary))
     }
 
     func testLeftoversKeepADownloadedAgentWhenNoneWasInstalled() throws {
@@ -232,13 +239,13 @@ final class SidecarAgentTests: XCTestCase {
         try FileManager.default.createDirectory(at: downloaded, withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: directory.appendingPathComponent("agent.lock").path, contents: Data())
 
-        SidecarAgent.removeLeftovers(bundledAgent: nil, directory: directory)
+        SidecarAgent.removeLeftovers(bundledArchive: nil, directory: directory)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: downloaded.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("agent.lock").path))
     }
 
-    func testLeftoversAreAllRemovedWhenTheAgentWasInstalled() throws {
+    func testLeftoversAreAllRemovedWhenTheArchiveWasInstalled() throws {
         let tmp = TempDirectory()
         let support: URL = tmp.url.appendingPathComponent("setapp-cli")
         let directory: URL = support.appendingPathComponent("sidecar")
@@ -248,7 +255,7 @@ final class SidecarAgentTests: XCTestCase {
         )
         FileManager.default.createFile(atPath: directory.appendingPathComponent("agent.lock").path, contents: Data())
 
-        SidecarAgent.removeLeftovers(bundledAgent: tmp.url, directory: directory)
+        SidecarAgent.removeLeftovers(bundledArchive: tmp.url, directory: directory)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: support.path))
     }
@@ -260,7 +267,7 @@ final class SidecarAgentTests: XCTestCase {
         let job: URL = directory.appendingPathComponent("\(SidecarAgent.label).plist")
         FileManager.default.createFile(atPath: job.path, contents: Data())
 
-        SidecarAgent.removeLeftovers(bundledAgent: tmp.url, directory: directory)
+        SidecarAgent.removeLeftovers(bundledArchive: tmp.url, directory: directory)
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: job.path))
     }
