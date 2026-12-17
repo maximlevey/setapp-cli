@@ -46,9 +46,9 @@ enum SidecarAgent {
         URL.setappCLISupportDirectory.appendingPathComponent("sidecar")
     }
 
-    /// The 3.52.3 agent's app bundle: the one installed with setapp-cli if there is one, or else the downloaded one.
+    /// The 3.52.3 agent's app bundle: unpacked from the archive installed with setapp-cli if there is one, or else downloaded.
     static var agentBundle: URL {
-        bundledAgent ?? downloadedAgent
+        bundledArchive == nil ? downloadedAgent : unpackedAgent
     }
 
     /// The 3.52.3 agent's executable.

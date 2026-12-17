@@ -90,15 +90,12 @@ extension SidecarAgent {
         }
     }
 
-    /// If the agent is damaged, an error saying so. A downloaded agent is removed, so the next run downloads it again.
+    /// If the agent is damaged, remove it so the next run gets it again.
     private static func damagedAgentError() -> SetappError? {
         guard (try? verifySignature(of: agentBundle)) == nil else {
             return nil
         }
-        guard bundledAgent == nil else {
-            return bundledAgentDamaged
-        }
-        try? FileManager.default.removeItem(at: downloadedAgent)
+        try? FileManager.default.removeItem(at: agentBundle)
         return .sidecarFailed(message: "the downloaded agent was damaged, so it has been removed. Run the command again.")
     }
 

@@ -3,40 +3,51 @@ import Foundation
 // MARK: - Locations
 
 extension SidecarAgent {
-    /// Where a package such as setapp-cli's Homebrew formula installs the agent, relative to the executable's folder.
-    static let bundledAgentPath: String = "../libexec/sidecar/\(version)/Setapp.app"
+    /// Where a package such as setapp-cli's Homebrew formula keeps Setapp 3.52.3, relative to the executable's folder.
+    ///
+    /// The archive stays packed: package managers rewrite and re-sign executables they
+    /// install, which would break Setapp's signature on an unpacked agent.
+    static let bundledArchivePath: String = "../libexec/Setapp-146.zip"
 
-    /// The 3.52.3 agent installed with setapp-cli, if it came with one.
-    static var bundledAgent: URL? {
-        bundledAgent(nextTo: Bundle.main.executableURL)
+    /// Setapp 3.52.3 as installed with setapp-cli, if it came with it.
+    static var bundledArchive: URL? {
+        bundledArchive(nextTo: Bundle.main.executableURL)
     }
 
-    /// The 3.52.3 agent once downloaded, for installs that don't come with one.
+    /// Where the agent is unpacked from an archive installed with setapp-cli: the temporary
+    /// folder, so uninstalling setapp-cli leaves nothing behind. If macOS clears it, it is unpacked again.
+    static var unpackedAgent: URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("setapp-cli-agent-\(version)")
+            .appendingPathComponent("Setapp.app")
+    }
+
+    /// Where the agent is kept once downloaded, for installs that don't come with it.
     static var downloadedAgent: URL {
         directory.appendingPathComponent(version).appendingPathComponent("Setapp.app")
     }
 
-    /// The agent installed next to an executable, following symlinks such as the one Homebrew puts in its bin folder.
-    static func bundledAgent(nextTo executable: URL?) -> URL? {
+    /// The archive installed next to an executable, following symlinks such as the one Homebrew puts in its bin folder.
+    static func bundledArchive(nextTo executable: URL?) -> URL? {
         guard let executable else {
             return nil
         }
-        let agent: URL = executable.resolvingSymlinksInPath()
+        let archive: URL = executable.resolvingSymlinksInPath()
             .deletingLastPathComponent()
-            .appendingPathComponent(bundledAgentPath)
+            .appendingPathComponent(bundledArchivePath)
             .standardizedFileURL
-        return FileManager.default.directoryExists(at: agent.path) ? agent : nil
+        return FileManager.default.fileExists(atPath: archive.path) ? archive : nil
     }
 
     /// Remove what a finished command no longer needs, then the folders that held it once they're empty.
     ///
-    /// The lock file from earlier versions always goes. With an agent installed alongside
-    /// setapp-cli, so does a copy downloaded earlier, so uninstalling setapp-cli leaves
+    /// The lock file from earlier versions always goes. When setapp-cli came with the
+    /// archive, so does an agent downloaded earlier, so uninstalling setapp-cli leaves
     /// nothing behind. Callers hold the lock file.
-    static func removeLeftovers(bundledAgent: URL? = bundledAgent, directory: URL = directory) {
+    static func removeLeftovers(bundledArchive: URL? = bundledArchive, directory: URL = directory) {
         let fileManager: FileManager = .default
         try? fileManager.removeItem(at: directory.appendingPathComponent("agent.lock"))
-        if bundledAgent != nil {
+        if bundledArchive != nil {
             try? fileManager.removeItem(at: directory.appendingPathComponent(version))
         }
         // rmdir only removes empty folders, so anything another run still needs stays.

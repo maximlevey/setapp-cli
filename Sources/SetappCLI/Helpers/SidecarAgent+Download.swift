@@ -22,11 +22,6 @@ extension SidecarAgent {
     /// Developer ID team that signs Setapp.
     static let teamIdentifier: String = "MEHY5QF425"
 
-    /// The error for an agent installed with setapp-cli that is missing parts or fails Setapp's signature check.
-    static let bundledAgentDamaged: SetappError = .sidecarFailed(
-        message: "the agent installed with setapp-cli is damaged. Reinstall setapp-cli, for example with brew reinstall setapp-cli."
-    )
-
     /// Where the agent sits inside the archive.
     private static let agentPathInArchive: String = "Setapp.app/Contents/Library/LaunchServices/Setapp.app"
 
@@ -44,15 +39,12 @@ extension SidecarAgent {
         return [override]
     }
 
-    /// Download Setapp 3.52.3, check that it is Setapp's, and keep its agent.
+    /// Get Setapp 3.52.3, check that it is Setapp's, and keep its agent.
     ///
-    /// An agent installed with setapp-cli is never replaced here: it belongs to the
-    /// package manager that installed it, so a broken one means reinstalling setapp-cli.
+    /// Uses the archive installed with setapp-cli if there is one, or else downloads it.
     static func install() throws {
-        guard bundledAgent == nil else {
-            throw bundledAgentDamaged
-        }
-        let sources: [String] = archiveSources(override: ProcessInfo.processInfo.environment[archiveSourceVariable])
+        let sources: [String] = bundledArchive.map { [$0.path] }
+            ?? archiveSources(override: ProcessInfo.processInfo.environment[archiveSourceVariable])
         if sources.contains(where: isURL) {
             Printer.info("Downloading the agent from Setapp \(version) (about 110 MB, only needed once)")
         } else {
@@ -61,7 +53,7 @@ extension SidecarAgent {
 
         // Work next to the agent's final location, so moving it into place is a rename.
         // Anything left here was interrupted, and is safe to discard: callers hold the lock file.
-        let work: URL = directory.appendingPathComponent("download")
+        let work: URL = agentBundle.deletingLastPathComponent().appendingPathComponent("download")
         try? FileManager.default.removeItem(at: work)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
@@ -85,14 +77,10 @@ extension SidecarAgent {
             throw SetappError.sidecarFailed(message: "the archive does not contain the agent from Setapp \(version)")
         }
 
-        try FileManager.default.createDirectory(
-            at: downloadedAgent.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        if FileManager.default.fileExists(atPath: downloadedAgent.path) {
-            try FileManager.default.removeItem(at: downloadedAgent)
+        if FileManager.default.fileExists(atPath: agentBundle.path) {
+            try FileManager.default.removeItem(at: agentBundle)
         }
-        try FileManager.default.moveItem(at: agent, to: downloadedAgent)
+        try FileManager.default.moveItem(at: agent, to: agentBundle)
     }
 
     /// Fetch the archive from the first source that has a copy matching the checksum.
@@ -115,6 +103,8 @@ extension SidecarAgent {
         var message: String = failures.joined(separator: "; ")
         if sources == archiveURLs {
             message += ". Set \(archiveSourceVariable) to another copy of Setapp-146.zip to use that instead."
+        } else if let bundledArchive, sources == [bundledArchive.path] {
+            message += ". Reinstall setapp-cli, for example with brew reinstall setapp-cli."
         }
         throw SetappError.sidecarFailed(message: message)
     }
