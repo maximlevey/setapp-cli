@@ -40,7 +40,7 @@ enum AppListFile {
 
         let installed: [String] = Dependencies.detector.installedAppNames()
         if installed.isEmpty {
-            Printer.warning("No Setapp apps installed")
+            Printer.warning("No Setapp apps are installed.")
         }
         return installed
     }

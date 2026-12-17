@@ -51,8 +51,8 @@ final class BundleInstallCommandTests: CommandTestCase {
 
         var cmd = try BundleInstallCommand.parse(["--file", bundlePath.path])
 
-        // Should not throw -- errors are caught per-app.
-        XCTAssertNoThrow(try cmd.run())
+        // Installs the rest, then fails because one install failed.
+        XCTAssertThrowsError(try cmd.run())
 
         XCTAssertEqual(failingInstaller.installedIDs, [2], "Should install Bartender even though Proxyman failed")
     }
@@ -67,8 +67,8 @@ final class BundleInstallCommandTests: CommandTestCase {
 
         var cmd = try BundleInstallCommand.parse(["--file", bundlePath.path])
 
-        // Should not throw -- unknown apps are skipped with a printed error.
-        XCTAssertNoThrow(try cmd.run())
+        // Unknown apps count as failed installs, after the others are installed.
+        XCTAssertThrowsError(try cmd.run())
         XCTAssertEqual(mockInstaller.installedIDs, [1], "Should install Proxyman but skip unknown app")
     }
 

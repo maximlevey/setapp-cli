@@ -41,6 +41,11 @@ struct SetappCLI: ParsableCommand {
             SidecarAgent.recover()
             try command.run()
             SidecarAgent.deactivate()
+        } catch let error as SetappError {
+            // A red "Error:" label on stderr, without the usage text ArgumentParser adds.
+            SidecarAgent.deactivate()
+            Printer.error(error.description)
+            exit(withError: ExitCode.failure)
         } catch {
             SidecarAgent.deactivate()
             exit(withError: error)

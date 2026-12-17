@@ -34,7 +34,7 @@ enum AppCategory: String, ExpressibleByArgument, CaseIterable {
 struct SearchCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "search",
-        abstract: "Search the Setapp catalogue."
+        abstract: "Search the Setapp catalogue for text."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -46,6 +46,10 @@ struct SearchCommand: ParsableCommand {
     /// Restrict results to a single category.
     @Option(name: .long, help: "Filter by category: \(AppCategory.allCases.map(\.rawValue).joined(separator: ", ")).")
     var category: AppCategory?
+
+    /// Show each app's tagline.
+    @Flag(name: .long, help: "Show each app's tagline.")
+    var desc: Bool = false
 
     /// Hide apps that are already installed.
     @Flag(name: .long, help: "Show only apps that are not installed.")
@@ -68,25 +72,21 @@ struct SearchCommand: ParsableCommand {
             ? results.filter { !installedNames.contains($0.name) }
             : results
 
-        if filtered.isEmpty {
-            Printer.log("No apps found matching \"\(query)\".")
+        guard !filtered.isEmpty else {
+            throw SetappError.generalError(message: "No apps found for \"\(query)\".")
+        }
+
+        let interactive: Bool = isatty(STDOUT_FILENO) != 0
+        if interactive {
+            Printer.ohai("Apps")
+        }
+        if desc {
+            for app in filtered {
+                let name: String = installedNames.contains(app.name) ? Printer.installed(app.name) : Printer.bold(app.name)
+                Printer.log(app.tagline.map { "\(name): \($0)" } ?? name)
+            }
             return
         }
-
-        let nameWidth: Int = filtered.map(\.name.count).max() ?? 0
-        let statusLabel: String = "[installed]"
-        let statusWidth: Int = statusLabel.count
-
-        for app in filtered {
-            let installed: Bool = installedNames.contains(app.name)
-            let namePad: String = app.name.padding(
-                toLength: nameWidth + 2,
-                withPad: " ",
-                startingAt: 0
-            )
-            let status: String = installed ? statusLabel : String(repeating: " ", count: statusWidth)
-            let tagline: String = app.tagline.map { "  \($0)" } ?? ""
-            Printer.log("\(namePad)\(status)\(tagline)")
-        }
+        Printer.columns(filtered.map { installedNames.contains($0.name) ? Printer.installed($0.name) : $0.name })
     }
 }

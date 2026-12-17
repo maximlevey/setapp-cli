@@ -4,7 +4,7 @@ import Foundation
 struct BundleInstallCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "install",
-        abstract: "Install all apps from a AppList file."
+        abstract: "Install all apps from the AppList."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -22,37 +22,37 @@ struct BundleInstallCommand: ParsableCommand {
         let path: URL = AppListFile.resolvePath(flagValue: file)
         let names: [String] = try AppListFile.parse(at: path)
 
-        if names.isEmpty {
-            Printer.warning("AppList file is empty: \(path.path)")
-            return
-        }
-
-        Printer.info("Installing \(names.count) app(s) from \(path.path)")
-
+        var installed: Int = 0
+        var failed: Int = 0
         for name in names {
             if Dependencies.detector.isInstalled(name) {
-                Printer.verbose("\(name) is already installed, skipping")
+                Printer.log("Using \(name)")
+                installed += 1
                 continue
             }
-
-            guard let appInfo = try Dependencies.lookup.getAppByName(name) else {
-                Printer.error("App not found in Setapp catalogue: \(name)")
-                continue
-            }
-
-            let replacePath: URL? = replace ? Dependencies.detector.findNonSetappApp(named: appInfo.name) : nil
-
+            Printer.success("Installing \(name)")
             do {
-                try Dependencies.installer.install(appID: appInfo.identifier)
-                Printer.log("\(appInfo.name) installed")
-
-                if let path = replacePath, FileManager.default.fileExists(atPath: path.path) {
-                    try? FileManager.default.removeItem(at: path)
-                    Printer.verbose("Removed \(path.path)")
+                guard let appInfo = try Dependencies.lookup.getAppByName(name) else {
+                    throw SetappError.appNotFound(name: name)
                 }
+                let replacePath: URL? = replace ? Dependencies.detector.findNonSetappApp(named: appInfo.name) : nil
+                try Dependencies.installer.install(appID: appInfo.identifier)
+                if let path = replacePath, FileManager.default.fileExists(atPath: path.path) {
+                    Printer.ohai("Removing App '\(path.path)'")
+                    try? FileManager.default.removeItem(at: path)
+                }
+                installed += 1
             } catch {
-                Printer.error("Failed to install \(appInfo.name): \(error.localizedDescription)")
+                Printer.error(error.localizedDescription)
+                Printer.failure("Installing \(name) has failed!")
+                failed += 1
             }
         }
+
+        guard failed == 0 else {
+            Printer.failure("`setapp-cli bundle` failed! \(Printer.count(failed, "AppList app")) failed to install")
+            throw ExitCode.failure
+        }
+        Printer.success("`setapp-cli bundle` complete! \(Printer.count(installed, "AppList app")) now installed.")
     }
 }

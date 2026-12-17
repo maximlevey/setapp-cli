@@ -4,7 +4,7 @@ import Foundation
 struct ListCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "list",
-        abstract: "List installed Setapp apps."
+        abstract: "List all installed Setapp apps."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -13,11 +13,9 @@ struct ListCommand: ParsableCommand {
         globals.apply()
         try Dependencies.verifyEnvironment()
 
-        Printer.debug("Querying available apps from database")
+        Printer.debug("Querying available apps from the database")
         let apps: [SetappApp] = try Dependencies.lookup.getAvailableApps()
-        Printer.debug("Found \(apps.count) app(s) in database")
-        for app in apps where Dependencies.detector.isInstalled(app.name) {
-            Printer.log(app.name)
-        }
+        Printer.debug("Found \(Printer.count(apps.count, "app")) in the database")
+        Printer.columns(apps.map(\.name).filter(Dependencies.detector.isInstalled))
     }
 }

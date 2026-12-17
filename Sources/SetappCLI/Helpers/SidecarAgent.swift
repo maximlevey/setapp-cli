@@ -124,7 +124,7 @@ extension SidecarAgent {
         }
 
         if try !acquireLock(waiting: false) {
-            Printer.info("Waiting for another setapp-cli command to finish")
+            Printer.ohai("Waiting for another setapp-cli command to finish")
             _ = try acquireLock(waiting: true)
         }
 

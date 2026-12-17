@@ -12,6 +12,7 @@ final class PrinterTests: XCTestCase {
     // MARK: - stdout capture
 
     private func captureStdout(_ block: () -> Void) -> String {
+        fflush(stdout)
         let pipe = Pipe()
         let original = dup(STDOUT_FILENO)
         dup2(pipe.fileHandleForWriting.fileDescriptor, STDOUT_FILENO)
@@ -76,18 +77,23 @@ final class PrinterTests: XCTestCase {
         let output = captureStderr {
             Printer.debug("debug info")
         }
-        XCTAssertTrue(output.contains("[debug]"))
-        XCTAssertTrue(output.contains("debug info"))
+        XCTAssertEqual(output, "==> debug info\n")
     }
 
-    // MARK: - info
+    // MARK: - headlines
 
-    func testInfoOutputContainsArrowPrefix() {
+    func testOhaiPrintsAnArrowHeadlineAndBody() {
         let output = captureStdout {
-            Printer.info("Installing Proxyman")
+            Printer.ohai("Caveats", ["line one", "line two"])
         }
-        XCTAssertTrue(output.contains("==>"))
-        XCTAssertTrue(output.contains("Installing Proxyman"))
+        XCTAssertEqual(output, "==> Caveats\nline one\nline two\n")
+    }
+
+    func testOh1PrintsAnArrowHeadline() {
+        let output = captureStdout {
+            Printer.oh1("Installing \(Printer.identifier("Proxyman"))")
+        }
+        XCTAssertEqual(output, "==> Installing Proxyman\n")
     }
 
     // MARK: - log
@@ -105,8 +111,71 @@ final class PrinterTests: XCTestCase {
         let output = captureStderr {
             Printer.error("something went wrong")
         }
-        XCTAssertTrue(output.contains("Error:"))
-        XCTAssertTrue(output.contains("something went wrong"))
+        XCTAssertEqual(output, "Error: something went wrong\n")
+    }
+
+    func testWarningWritesToStderr() {
+        let output = captureStderr {
+            Printer.warning("careful")
+        }
+        XCTAssertEqual(output, "Warning: careful\n")
+    }
+
+    func testFailureWritesToStderr() {
+        let output = captureStderr {
+            Printer.failure("Installing Weave has failed!")
+        }
+        XCTAssertEqual(output, "Installing Weave has failed!\n")
+    }
+
+    // MARK: - lists
+
+    func testColumnsAreOnePerLineWithoutATerminal() {
+        let output = captureStdout {
+            Printer.columns(["Bartender", "CleanShot X", "Weave"])
+        }
+        XCTAssertEqual(output, "Bartender\nCleanShot X\nWeave\n")
+    }
+
+    func testColumnsFillDownThenAcross() {
+        let items: [String] = ["a", "bb", "ccc", "dddd", "e"]
+        XCTAssertEqual(
+            Printer.Columns.lines(items, width: 20),
+            ["a      ccc    e", "bb     dddd"]
+        )
+    }
+
+    func testColumnsFallBackToOnePerLineWhenOnlyOneFits() {
+        XCTAssertEqual(Printer.Columns.lines(["a long name", "another long name"], width: 20), ["a long name", "another long name"])
+    }
+
+    func testColumnWidthsIgnoreColourCodes() {
+        XCTAssertEqual(Printer.Columns.visibleLength("\u{1B}[1mWeave\u{1B}[0m \u{1B}[32m✔\u{1B}[0m"), 7)
+    }
+
+    func testInstalledIsPlainWithoutATerminal() {
+        XCTAssertEqual(Printer.installed("Weave"), "Weave")
+    }
+
+    // MARK: - words
+
+    func testCountPluralises() {
+        XCTAssertEqual(Printer.count(1, "app"), "1 app")
+        XCTAssertEqual(Printer.count(2, "app"), "2 apps")
+        XCTAssertEqual(Printer.count(0, "AppList app"), "0 AppList apps")
+    }
+
+    func testSizeUsesDecimalUnits() {
+        XCTAssertEqual(Printer.size(512), "512B")
+        XCTAssertEqual(Printer.size(1_500), "1.5KB")
+        XCTAssertEqual(Printer.size(117_000_000), "117MB")
+        XCTAssertEqual(Printer.size(116_960_000), "117MB")
+        XCTAssertEqual(Printer.size(999_960), "1MB")
+        XCTAssertEqual(Printer.size(2_340_000_000), "2.3GB")
+    }
+
+    func testConfirmIsFalseWithoutATerminal() {
+        XCTAssertFalse(Printer.confirm("uninstall"))
     }
 
     // MARK: - state management

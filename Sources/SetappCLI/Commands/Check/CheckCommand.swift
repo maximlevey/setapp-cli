@@ -4,7 +4,7 @@ import Foundation
 struct CheckCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "check",
-        abstract: "Find locally installed apps that are available via Setapp."
+        abstract: "List apps you have that Setapp also offers."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -15,8 +15,6 @@ struct CheckCommand: ParsableCommand {
     mutating func run() throws {
         globals.apply()
         try Dependencies.verifyEnvironment()
-
-        Printer.info("Checking for apps available via Setapp")
 
         let scanDirs: [URL] = [
             URL(fileURLWithPath: "/Applications"),
@@ -46,22 +44,23 @@ struct CheckCommand: ParsableCommand {
             }
         }
 
-        if found.isEmpty {
-            Printer.log("No apps found that are available via Setapp.")
+        guard !found.isEmpty else {
+            Printer.verbose("None of the apps in /Applications or ~/Applications are available via Setapp.")
             return
         }
 
-        Printer.log("Found \(found.count) app(s) available via Setapp:")
-        for app in found {
-            Printer.log(app.name)
+        if isatty(STDOUT_FILENO) != 0 {
+            Printer.ohai("Available via Setapp")
         }
+        Printer.columns(found.map(\.name))
 
-        if install {
-            Printer.info("Installing \(found.count) app(s)")
-            for app in found {
-                try Dependencies.installer.install(appID: app.identifier)
-                Printer.log("\(app.name) installed")
-            }
+        guard install else {
+            return
+        }
+        for app in found {
+            Printer.oh1("Installing \(Printer.identifier(app.name))")
+            try Dependencies.installer.install(appID: app.identifier)
+            Printer.log("\(app.name) was successfully installed!")
         }
     }
 }

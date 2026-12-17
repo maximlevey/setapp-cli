@@ -54,7 +54,7 @@ final class SearchCommandTests: CommandTestCase {
         XCTAssertNoThrow(try cmd.run())
     }
 
-    /// `--not-installed` with all apps installed shows the "no apps found" message without throwing.
+    /// `--not-installed` with all apps installed fails with "No apps found".
     func testNotInstalledFlagWithAllInstalled() throws {
         mockLookup.searchResults = [
             makeApp("Bear", id: 1),
@@ -63,20 +63,22 @@ final class SearchCommandTests: CommandTestCase {
         mockDetector.installedNames = ["Bear", "Tot"]
 
         var cmd = try SearchCommand.parse(["note", "--not-installed"])
-        XCTAssertNoThrow(try cmd.run())
+        XCTAssertThrowsError(try cmd.run())
     }
 
-    /// Empty search results do not throw.
-    func testEmptyResultsDoesNotThrow() throws {
+    /// Empty search results fail with "No apps found".
+    func testEmptyResultsFail() throws {
         mockLookup.searchResults = []
 
         var cmd = try SearchCommand.parse(["xyzzy"])
-        XCTAssertNoThrow(try cmd.run())
+        XCTAssertThrowsError(try cmd.run()) { error in
+            XCTAssertEqual((error as? SetappError)?.description, "No apps found for \"xyzzy\".")
+        }
     }
 
     /// `--category` is accepted as a valid flag and passed through to the lookup.
     func testCategoryFlagPassedToLookup() throws {
-        mockLookup.searchResults = []
+        mockLookup.searchResults = [makeApp("Bear", id: 1)]
 
         var cmd = try SearchCommand.parse(["note", "--category", "work"])
         XCTAssertNoThrow(try cmd.run())

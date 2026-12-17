@@ -27,10 +27,23 @@ final class BundleCleanupCommandTests: CommandTestCase {
             SetappApp(name: "CleanMyMac", bundleIdentifier: "com.cleanmymac", identifier: 3)
         ]
 
-        var cmd = try BundleCleanupCommand.parse(["--file", bundlePath.path])
+        var cmd = try BundleCleanupCommand.parse(["--file", bundlePath.path, "--force"])
         try cmd.run()
 
         XCTAssertEqual(mockInstaller.uninstalledIDs.sorted(), [2, 3], "Should uninstall Bartender and CleanMyMac")
+    }
+
+    func testOnlyListsAppsWithoutForce() throws {
+        let tmp = TempDirectory()
+        let bundlePath = tmp.createFile(named: "bundle", content: "Proxyman\n")
+
+        mockDetector.allInstalledNames = ["Proxyman", "Bartender"]
+        mockLookup.apps = [SetappApp(name: "Bartender", bundleIdentifier: "com.bartender", identifier: 2)]
+
+        var cmd = try BundleCleanupCommand.parse(["--file", bundlePath.path])
+        try cmd.run()
+
+        XCTAssertTrue(mockInstaller.uninstalledIDs.isEmpty, "Without --force, cleanup only lists what it would uninstall")
     }
 
     func testContinuesOnFailure() throws {
@@ -47,7 +60,7 @@ final class BundleCleanupCommandTests: CommandTestCase {
         let failingInstaller = FailOnUninstallInstaller(failOnID: 2)
         Dependencies.installer = failingInstaller
 
-        var cmd = try BundleCleanupCommand.parse(["--file", bundlePath.path])
+        var cmd = try BundleCleanupCommand.parse(["--file", bundlePath.path, "--force"])
 
         // Should not throw -- errors are caught per-app.
         XCTAssertNoThrow(try cmd.run())

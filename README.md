@@ -26,17 +26,19 @@ OPTIONS:
   -h, --help              Show help information.
 
 SUBCOMMANDS:
-  install                 Install a Setapp app by name.
+  install                 Install a Setapp app.
   remove                  Uninstall a Setapp app.
-  reinstall               Uninstall then reinstall a Setapp app.
-  list                    List installed Setapp apps.
-  search                  Search the Setapp catalogue.
-  check                   Find locally installed apps that are available via Setapp.
-  bundle                  Manage AppList files for saving and restoring app lists.
-  diag                    Print diagnostics about the connection to Setapp as JSON.
+  reinstall               Uninstall and then reinstall a Setapp app.
+  list                    List all installed Setapp apps.
+  search                  Search the Setapp catalogue for text.
+  check                   List apps you have that Setapp also offers.
+  bundle                  Save and restore your Setapp apps with an AppList.
+  diag                    Print diagnostics about the connection to Setapp.
+  uninstall               Uninstall setapp-cli itself.
 ```
 
 If Setapp.app is somewhere `setapp-cli` can't find it, pass `--setapp-path` or set `SETAPP_APP_PATH`.
+
 
 ### Setapp 3.53.0 and later
 

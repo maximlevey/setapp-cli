@@ -4,7 +4,7 @@ import Foundation
 struct ReinstallCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "reinstall",
-        abstract: "Uninstall then reinstall a Setapp app."
+        abstract: "Uninstall and then reinstall a Setapp app."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -20,14 +20,12 @@ struct ReinstallCommand: ParsableCommand {
             throw SetappError.appNotFound(name: app)
         }
 
-        Printer.info("Reinstalling \(appInfo.name)")
-
         if Dependencies.detector.isInstalled(appInfo.name) {
+            Printer.oh1("Uninstalling \(Printer.identifier(appInfo.name))")
             try Dependencies.installer.uninstall(appID: appInfo.identifier)
-            Printer.verbose("\(appInfo.name) removed")
         }
-
+        Printer.oh1("Installing \(Printer.identifier(appInfo.name))")
         try Dependencies.installer.install(appID: appInfo.identifier)
-        Printer.log("\(appInfo.name) reinstalled")
+        Printer.log("\(appInfo.name) was successfully installed!")
     }
 }

@@ -4,7 +4,7 @@ import Foundation
 struct RemoveCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "remove",
-        abstract: "Remove a Setapp app."
+        abstract: "Uninstall a Setapp app."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -24,8 +24,10 @@ struct RemoveCommand: ParsableCommand {
             throw SetappError.appNotInstalled(name: appInfo.name)
         }
 
-        Printer.info("Removing \(appInfo.name)")
+        Printer.oh1("Uninstalling \(Printer.identifier(appInfo.name))")
+        if let path = SetappDetector.appPath(named: appInfo.name) {
+            Printer.ohai("Removing App '\(path.path)'")
+        }
         try Dependencies.installer.uninstall(appID: appInfo.identifier)
-        Printer.log("\(appInfo.name) removed")
     }
 }

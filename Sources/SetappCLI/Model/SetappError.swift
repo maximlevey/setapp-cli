@@ -23,25 +23,25 @@ enum SetappError: LocalizedError, CustomStringConvertible, Equatable {
     var description: String {
         switch self {
         case let .appNotFound(name):
-            "\(name): no matching app in Setapp catalogue"
+            "No available app with the name \"\(name)\"."
         case let .appNotInstalled(name):
-            "\(name) is not installed via Setapp"
+            "\(name) is not installed."
         case let .appAlreadyInstalled(name):
-            "\(name) is already installed"
+            "\(name) is already installed."
         case let .databaseNotFound(path):
-            "Setapp database not found: \(path)\nIs Setapp installed?"
+            "Setapp's database was not found at \(path).\nIs Setapp installed?"
         case let .databaseQueryFailed(message):
-            "database query failed: \(message)"
+            "Querying Setapp's database failed: \(message)"
         case let .appListFileNotFound(path):
-            "no such file: \(path)"
+            "No AppList found at \(path)."
         case .appListFileEmpty:
-            "AppList file is empty"
+            "The AppList is empty."
         case let .xpcConnectionFailed(message):
-            "XPC connection failed: \(message)\nIs Setapp running? Run `setapp-cli diag` for details."
+            "Connecting to Setapp failed: \(message)\nIs Setapp running? Run `setapp-cli diag` for details."
         case let .xpcRequestTimedOut(seconds):
-            "XPC request timed out after \(seconds)s"
+            "Setapp did not respond within \(seconds) seconds."
         case let .xpcRequestFailed(message):
-            "XPC request failed: \(message)"
+            "Setapp refused the request: \(message)"
         case .clientRejected:
             "Setapp refused the connection. This version of Setapp only accepts requests from its own apps," +
                 " so setapp-cli cannot install or remove apps with it.\n" +
@@ -49,15 +49,15 @@ enum SetappError: LocalizedError, CustomStringConvertible, Equatable {
         case .setappNotRunning:
             "Setapp is not running. Open Setapp, then try again."
         case let .sidecarFailed(message):
-            "cannot use the older Setapp agent: \(message)"
+            "Cannot use the agent from Setapp 3.52.3: \(message)"
         case let .frameworkLoadFailed(message):
-            "cannot load SetappInterface: \(message)\nRun `setapp-cli diag` for details."
+            "Cannot load SetappInterface: \(message)\nRun `setapp-cli diag` for details."
         case let .setappAppsDirectoryNotFound(path):
-            "Setapp apps directory not found: \(path)"
+            "No Setapp apps folder found at \(path)."
         case let .installFailed(app, message):
-            "\(app): \(message)"
+            "Installing \(app) failed: \(message)"
         case let .uninstallFailed(app, message):
-            "\(app): \(message)"
+            "Uninstalling \(app) failed: \(message)"
         case let .generalError(message):
             message
         }
