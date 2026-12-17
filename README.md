@@ -16,21 +16,6 @@ With [Homebrew](https://brew.sh):
 brew install maximlevey/tap/setapp-cli
 ```
 
-### Uninstalling
-
-```sh
-setapp-cli uninstall
-```
-
-This removes `setapp-cli` and the files it keeps on your Mac. Setapp and its apps aren't changed. If Homebrew installed it, finish with:
-
-```sh
-brew uninstall setapp-cli
-brew cleanup --scrub setapp-cli
-```
-
-The second command removes Homebrew's cached download of Setapp 3.52.3.
-
 ### Usage
 
 ```
