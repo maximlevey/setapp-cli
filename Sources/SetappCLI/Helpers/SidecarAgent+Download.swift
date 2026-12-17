@@ -25,28 +25,50 @@ extension SidecarAgent {
     /// Where the agent sits inside the archive.
     private static let agentPathInArchive: String = "Setapp.app/Contents/Library/LaunchServices/Setapp.app"
 
-    /// Whether the 3.52.3 agent has been downloaded.
+    /// Whether the 3.52.3 agent has been unpacked.
     static var isInstalled: Bool {
         bundleVersion(at: agentBundle) == version
             && FileManager.default.isExecutableFile(atPath: agentExecutable.path)
     }
 
-    /// Where to get the archive: only the given override, or else Setapp's own URLs in order.
-    static func archiveSources(override: String?) -> [String] {
-        guard let override, !override.isEmpty else {
-            return archiveURLs
+    /// Where to get the archive: the one installed with setapp-cli, or else the given override,
+    /// or else one downloaded earlier followed by Setapp's own URLs, so a damaged copy is replaced.
+    static func archiveSources(override: String?, bundled: URL? = nil, downloaded: URL? = nil) -> [String] {
+        if let bundled {
+            return [bundled.path]
         }
-        return [override]
+        if let override, !override.isEmpty {
+            return [override]
+        }
+        return (downloaded.map { [$0.path] } ?? []) + archiveURLs
     }
 
-    /// Get Setapp 3.52.3, check that it is Setapp's, and keep its agent.
+    /// Move an archive downloaded into the work directory to where later runs find it.
+    private static func keepIfDownloaded(_ archive: URL, in work: URL) throws -> URL {
+        guard archive.deletingLastPathComponent().standardizedFileURL == work.standardizedFileURL else {
+            return archive
+        }
+        let fileManager: FileManager = .default
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+        if fileManager.fileExists(atPath: downloadedArchive.path) {
+            try fileManager.removeItem(at: downloadedArchive)
+        }
+        try fileManager.moveItem(at: archive, to: downloadedArchive)
+        return downloadedArchive
+    }
+
+    /// Get Setapp 3.52.3's archive, check that it is Setapp's, and unpack its agent.
     ///
-    /// Uses the archive installed with setapp-cli if there is one, or else downloads it.
+    /// Uses the archive installed with setapp-cli, or else one downloaded earlier, or
+    /// else downloads it and keeps it for later runs.
     static func install() throws {
-        let sources: [String] = bundledArchive.map { [$0.path] }
-            ?? archiveSources(override: ProcessInfo.processInfo.environment[archiveSourceVariable])
-        if sources.contains(where: isURL) {
-            Printer.info("Downloading the agent from Setapp \(version) (about 110 MB, only needed once)")
+        let sources: [String] = archiveSources(
+            override: ProcessInfo.processInfo.environment[archiveSourceVariable],
+            bundled: bundledArchive,
+            downloaded: FileManager.default.fileExists(atPath: downloadedArchive.path) ? downloadedArchive : nil
+        )
+        if let first = sources.first, isURL(first) {
+            Printer.info("Downloading Setapp \(version) for its agent (about 110 MB, only needed once)")
         } else {
             Printer.info("Unpacking the agent from Setapp \(version)")
         }
@@ -59,16 +81,17 @@ extension SidecarAgent {
         defer { try? FileManager.default.removeItem(at: work) }
 
         let archive: URL = try fetchFirstArchive(from: sources, into: work)
+        let kept: URL = try keepIfDownloaded(archive, in: work)
 
         // The checksum and Setapp's signature are checked instead of quarantine, so a
         // copy downloaded with a browser doesn't leave the agent quarantined.
         let extracted: URL = work.appendingPathComponent("extracted")
         let unzip: Subprocess.Result = try Subprocess.run(
             "/usr/bin/ditto",
-            ["-x", "-k", "--noqtn", archive.path, extracted.path]
+            ["-x", "-k", "--noqtn", kept.path, extracted.path]
         )
         guard unzip.status == 0 else {
-            throw SetappError.sidecarFailed(message: "cannot unpack \(archive.lastPathComponent): \(unzip.output)")
+            throw SetappError.sidecarFailed(message: "cannot unpack \(kept.lastPathComponent): \(unzip.output)")
         }
 
         let agent: URL = extracted.appendingPathComponent(agentPathInArchive)
@@ -101,7 +124,7 @@ extension SidecarAgent {
             }
         }
         var message: String = failures.joined(separator: "; ")
-        if sources == archiveURLs {
+        if sources.last == archiveURLs.last {
             message += ". Set \(archiveSourceVariable) to another copy of Setapp-146.zip to use that instead."
         } else if let bundledArchive, sources == [bundledArchive.path] {
             message += ". Reinstall setapp-cli, for example with brew reinstall setapp-cli."

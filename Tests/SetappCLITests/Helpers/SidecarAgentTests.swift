@@ -91,6 +91,23 @@ final class SidecarAgentTests: XCTestCase {
         XCTAssertEqual(SidecarAgent.archiveSources(override: "~/Setapp-146.zip"), ["~/Setapp-146.zip"])
     }
 
+    func testAnArchiveInstalledWithSetappCLIIsTheOnlySource() {
+        let bundled: URL = .init(fileURLWithPath: "/opt/homebrew/Cellar/setapp-cli/2.4.0/libexec/Setapp-146.zip")
+        let downloaded: URL = .init(fileURLWithPath: "/tmp/Setapp-146.zip")
+        XCTAssertEqual(
+            SidecarAgent.archiveSources(override: "~/other.zip", bundled: bundled, downloaded: downloaded),
+            [bundled.path]
+        )
+    }
+
+    func testADownloadedArchiveIsTriedBeforeSetappsServers() {
+        let downloaded: URL = .init(fileURLWithPath: "/tmp/Setapp-146.zip")
+        XCTAssertEqual(
+            SidecarAgent.archiveSources(override: nil, downloaded: downloaded),
+            [downloaded.path] + SidecarAgent.archiveURLs
+        )
+    }
+
     func testEveryDownloadLocationIsTheSameHTTPSArchive() {
         for url in SidecarAgent.archiveURLs {
             XCTAssertTrue(url.hasPrefix("https://"), url)
@@ -226,22 +243,25 @@ final class SidecarAgentTests: XCTestCase {
         XCTAssertNil(SidecarAgent.bundledArchive(nextTo: nil))
     }
 
-    func testAnArchiveInstalledWithSetappCLIIsUnpackedToTheTemporaryFolder() {
+    func testTheAgentIsUnpackedToTheTemporaryFolder() {
         let temporary: String = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path
         XCTAssertTrue(SidecarAgent.unpackedAgent.resolvingSymlinksInPath().path.hasPrefix(temporary))
         XCTAssertTrue(SidecarAgent.lockFile.resolvingSymlinksInPath().path.hasPrefix(temporary))
     }
 
-    func testLeftoversKeepADownloadedAgentWhenNoneWasInstalled() throws {
+    func testLeftoversKeepADownloadedArchiveWhenNoneWasInstalled() throws {
         let tmp = TempDirectory()
         let directory: URL = tmp.url.appendingPathComponent("setapp-cli/sidecar")
-        let downloaded: URL = directory.appendingPathComponent("\(SidecarAgent.version)/Setapp.app")
-        try FileManager.default.createDirectory(at: downloaded, withIntermediateDirectories: true)
+        let earlierAgent: URL = directory.appendingPathComponent("\(SidecarAgent.version)/Setapp.app")
+        try FileManager.default.createDirectory(at: earlierAgent, withIntermediateDirectories: true)
+        let archive: URL = directory.appendingPathComponent("Setapp-146.zip")
+        FileManager.default.createFile(atPath: archive.path, contents: Data())
         FileManager.default.createFile(atPath: directory.appendingPathComponent("agent.lock").path, contents: Data())
 
         SidecarAgent.removeLeftovers(bundledArchive: nil, directory: directory)
 
-        XCTAssertTrue(FileManager.default.fileExists(atPath: downloaded.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: earlierAgent.deletingLastPathComponent().path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("agent.lock").path))
     }
 
@@ -254,6 +274,7 @@ final class SidecarAgentTests: XCTestCase {
             withIntermediateDirectories: true
         )
         FileManager.default.createFile(atPath: directory.appendingPathComponent("agent.lock").path, contents: Data())
+        FileManager.default.createFile(atPath: directory.appendingPathComponent("Setapp-146.zip").path, contents: Data())
 
         SidecarAgent.removeLeftovers(bundledArchive: tmp.url, directory: directory)
 

@@ -14,17 +14,17 @@ extension SidecarAgent {
         bundledArchive(nextTo: Bundle.main.executableURL)
     }
 
-    /// Where the agent is unpacked from an archive installed with setapp-cli: the temporary
-    /// folder, so uninstalling setapp-cli leaves nothing behind. If macOS clears it, it is unpacked again.
+    /// Where the agent is unpacked from the archive: the temporary folder, so only the
+    /// archive is kept. If macOS clears it, it is unpacked again.
     static var unpackedAgent: URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("setapp-cli-agent-\(version)")
             .appendingPathComponent("Setapp.app")
     }
 
-    /// Where the agent is kept once downloaded, for installs that don't come with it.
-    static var downloadedAgent: URL {
-        directory.appendingPathComponent(version).appendingPathComponent("Setapp.app")
+    /// Where the archive is kept once downloaded, for installs that don't come with it.
+    static var downloadedArchive: URL {
+        directory.appendingPathComponent("Setapp-146.zip")
     }
 
     /// The archive installed next to an executable, following symlinks such as the one Homebrew puts in its bin folder.
@@ -41,14 +41,15 @@ extension SidecarAgent {
 
     /// Remove what a finished command no longer needs, then the folders that held it once they're empty.
     ///
-    /// The lock file from earlier versions always goes. When setapp-cli came with the
-    /// archive, so does an agent downloaded earlier, so uninstalling setapp-cli leaves
-    /// nothing behind. Callers hold the lock file.
+    /// The lock file and unpacked agent that earlier versions kept here always go. When
+    /// setapp-cli came with the archive, so does an archive downloaded earlier, so
+    /// uninstalling setapp-cli leaves nothing behind. Callers hold the lock file.
     static func removeLeftovers(bundledArchive: URL? = bundledArchive, directory: URL = directory) {
         let fileManager: FileManager = .default
         try? fileManager.removeItem(at: directory.appendingPathComponent("agent.lock"))
+        try? fileManager.removeItem(at: directory.appendingPathComponent(version))
         if bundledArchive != nil {
-            try? fileManager.removeItem(at: directory.appendingPathComponent(version))
+            try? fileManager.removeItem(at: directory.appendingPathComponent("Setapp-146.zip"))
         }
         // rmdir only removes empty folders, so anything another run still needs stays.
         rmdir(directory.path)
