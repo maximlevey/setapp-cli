@@ -4,7 +4,7 @@ import Foundation
 struct BundleCheckCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "check",
-        abstract: "Check that all AppList apps are installed (exit 1 if any missing)."
+        abstract: "Check if all apps in the AppList are installed."
     )
 
     /// The Setapp apps directories, then the general ones.
@@ -29,16 +29,21 @@ struct BundleCheckCommand: ParsableCommand {
         let names: [String] = try AppListFile.parse(at: listPath)
         let missing: [String] = names.filter { !isInstalled($0) }
 
-        if missing.isEmpty {
-            Printer.log("All AppList apps are installed.")
+        guard !missing.isEmpty else {
+            Printer.log("The AppList's apps are all installed.")
             return
         }
 
-        Printer.warning("\(missing.count) app(s) from AppList are not installed:")
-        for name in missing {
-            Printer.log(name)
+        Printer.failure("setapp-cli bundle can't satisfy your AppList's apps.")
+        if Printer.isVerbose {
+            for name in missing {
+                Printer.failure("→ App \(name) needs to be installed.")
+            }
+        } else {
+            Printer.failure("Run `setapp-cli bundle check --verbose` to list missing apps.")
         }
-        throw ExitCode(1)
+        Printer.failure("Satisfy missing apps with `setapp-cli bundle install`.")
+        throw ExitCode.failure
     }
 
     /// Returns true if `name.app` exists in the search path(s) (case-insensitive).

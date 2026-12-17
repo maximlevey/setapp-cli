@@ -31,6 +31,22 @@ final class BundleDumpCommandTests: CommandTestCase {
         XCTAssertTrue(content.contains("Proxyman"), "Written file must contain app names")
     }
 
+    func testRefusesToOverwriteWithoutForce() throws {
+        try XCTSkipUnless(setappDirectoryExists, "Setapp directory not present on this machine")
+
+        let tmp = TempDirectory()
+        let existing = tmp.createFile(named: "AppList", content: "Weave\n")
+        mockDetector.allInstalledNames = ["Proxyman"]
+
+        var cmd = try BundleDumpCommand.parse(["--file", existing.path])
+        XCTAssertThrowsError(try cmd.run())
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "Weave\n")
+
+        var forced = try BundleDumpCommand.parse(["--file", existing.path, "--force"])
+        try forced.run()
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "Proxyman\n")
+    }
+
     func testListFlagPrintsApps() throws {
         try XCTSkipUnless(setappDirectoryExists, "Setapp directory not present on this machine")
 

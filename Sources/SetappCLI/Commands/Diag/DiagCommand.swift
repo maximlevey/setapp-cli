@@ -4,7 +4,7 @@ import Foundation
 struct DiagCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "diag",
-        abstract: "Print diagnostics about the connection to Setapp as JSON."
+        abstract: "Print diagnostics about the connection to Setapp."
     )
 
     @OptionGroup var globals: GlobalOptions

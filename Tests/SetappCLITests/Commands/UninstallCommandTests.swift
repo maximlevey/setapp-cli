@@ -38,7 +38,7 @@ final class UninstallCommandTests: XCTestCase {
         let tmp = TempDirectory()
         let executable: URL = tmp.createFile(named: "setapp-cli", content: "")
         let data: [URL] = try makeData(in: tmp)
-        let command: UninstallCommand = try .parse(["--yes"])
+        let command: UninstallCommand = try .parse(["--force"])
 
         try command.uninstall(executable: executable, dataLocations: data)
 
@@ -54,7 +54,7 @@ final class UninstallCommandTests: XCTestCase {
         try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: executable.path, contents: Data())
         let data: [URL] = try makeData(in: tmp)
-        let command: UninstallCommand = try .parse(["--yes"])
+        let command: UninstallCommand = try .parse(["--force"])
 
         try command.uninstall(executable: executable, dataLocations: data)
 

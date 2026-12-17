@@ -38,6 +38,31 @@ enum SelfUninstaller {
         return resolved.path == executable.path ? [executable] : [executable, resolved]
     }
 
+    /// What a location holds, the way `brew uninstall` describes a keg: "5 files, 117MB", or just
+    /// the size for a single file.
+    static func summary(of location: URL) -> String {
+        let fileManager: FileManager = .default
+        var files: Int = 0
+        var bytes: Int64 = 0
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
+        if let enumerator = fileManager.enumerator(at: location, includingPropertiesForKeys: keys) {
+            for case let file as URL in enumerator {
+                let values: URLResourceValues? = try? file.resourceValues(forKeys: Set(keys))
+                guard values?.isRegularFile == true else {
+                    continue
+                }
+                files += 1
+                bytes += Int64(values?.fileSize ?? 0)
+            }
+        }
+        if files == 0, let size = (try? fileManager.attributesOfItem(atPath: location.path))?[.size] as? NSNumber {
+            files = 1
+            bytes = size.int64Value
+        }
+        let size: String = Printer.size(bytes)
+        return files > 1 ? "\(files) files, \(size)" : size
+    }
+
     /// Remove each location that exists, returning the ones removed.
     @discardableResult
     static func remove(_ locations: [URL]) throws -> [URL] {
@@ -46,6 +71,7 @@ enum SelfUninstaller {
         // attributesOfItem doesn't follow symlinks, so a symlink whose target is gone is still removed.
         for location in locations where (try? fileManager.attributesOfItem(atPath: location.path)) != nil {
             do {
+                Printer.log("Removing \(location.path)... (\(summary(of: location)))")
                 try fileManager.removeItem(at: location)
                 removed.append(location)
             } catch {

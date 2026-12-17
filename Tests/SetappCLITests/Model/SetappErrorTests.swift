@@ -5,7 +5,7 @@ final class SetappErrorTests: XCTestCase {
     func testAppNotFound() {
         let error = SetappError.appNotFound(name: "Foo")
         XCTAssertTrue(error.description.contains("Foo"))
-        XCTAssertTrue(error.description.contains("no matching app"))
+        XCTAssertEqual(error.description, "No available app with the name \"Foo\".")
     }
 
     func testAppNotInstalled() {
@@ -51,7 +51,7 @@ final class SetappErrorTests: XCTestCase {
     func testXPCRequestTimedOut() {
         let error = SetappError.xpcRequestTimedOut(seconds: 30)
         XCTAssertTrue(error.description.contains("30"))
-        XCTAssertTrue(error.description.contains("timed out"))
+        XCTAssertTrue(error.description.contains("did not respond"))
     }
 
     func testXPCRequestFailed() {
@@ -61,7 +61,7 @@ final class SetappErrorTests: XCTestCase {
 
     func testSidecarFailed() {
         let error = SetappError.sidecarFailed(message: "the agent did not start")
-        XCTAssertTrue(error.description.contains("older Setapp agent"))
+        XCTAssertTrue(error.description.contains("agent from Setapp 3.52.3"))
         XCTAssertTrue(error.description.contains("the agent did not start"))
     }
 

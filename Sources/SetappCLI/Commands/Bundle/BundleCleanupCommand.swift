@@ -4,13 +4,16 @@ import Foundation
 struct BundleCleanupCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "cleanup",
-        abstract: "Uninstall Setapp apps not listed in the AppList file."
+        abstract: "Uninstall all Setapp apps not present in the AppList."
     )
 
     @OptionGroup var globals: GlobalOptions
 
     @Option(name: .shortAndLong, help: "AppList file path (default: ~/.setapp/AppList).")
     var file: String?
+
+    @Flag(name: .long, help: "Uninstall the apps. Without it, only list what would be uninstalled.")
+    var force: Bool = false
 
     mutating func run() throws {
         globals.apply()
@@ -23,25 +26,30 @@ struct BundleCleanupCommand: ParsableCommand {
         let installed: [String] = Dependencies.detector.installedAppNames()
         let extras: [String] = installed.filter { !bundleSet.contains($0.lowercased()) }
 
-        if extras.isEmpty {
-            Printer.log("Nothing to clean up.")
+        guard !extras.isEmpty else {
             return
         }
 
-        Printer.info("Removing \(extras.count) app(s) not in bundle")
+        guard force else {
+            Printer.log("Would uninstall apps:")
+            Printer.columns(extras)
+            Printer.log("Run `setapp-cli bundle cleanup --force` to make these changes.")
+            return
+        }
 
+        var uninstalled: Int = 0
         for name in extras {
-            guard let appInfo = try Dependencies.lookup.getAppByName(name) else {
-                Printer.error("App not found in Setapp catalogue: \(name)")
-                continue
-            }
-
             do {
+                guard let appInfo = try Dependencies.lookup.getAppByName(name) else {
+                    throw SetappError.appNotFound(name: name)
+                }
+                Printer.oh1("Uninstalling \(Printer.identifier(appInfo.name))")
                 try Dependencies.installer.uninstall(appID: appInfo.identifier)
-                Printer.log("\(appInfo.name) removed")
+                uninstalled += 1
             } catch {
-                Printer.error("Failed to remove \(appInfo.name): \(error.localizedDescription)")
+                Printer.error(error.localizedDescription)
             }
         }
+        Printer.log("Uninstalled \(Printer.count(uninstalled, "app"))")
     }
 }

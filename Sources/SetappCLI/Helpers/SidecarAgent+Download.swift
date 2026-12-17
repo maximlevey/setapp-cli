@@ -67,11 +67,7 @@ extension SidecarAgent {
             bundled: bundledArchive,
             downloaded: FileManager.default.fileExists(atPath: downloadedArchive.path) ? downloadedArchive : nil
         )
-        if let first = sources.first, isURL(first) {
-            Printer.info("Downloading Setapp \(version) for its agent (about 110 MB, only needed once)")
-        } else {
-            Printer.info("Unpacking the agent from Setapp \(version)")
-        }
+        Printer.verbose("setapp-cli needs the agent from Setapp \(version) for this version of Setapp.")
 
         // Work next to the agent's final location, so moving it into place is a rename.
         // Anything left here was interrupted, and is safe to discard: callers hold the lock file.
@@ -82,6 +78,7 @@ extension SidecarAgent {
 
         let archive: URL = try fetchFirstArchive(from: sources, into: work)
         let kept: URL = try keepIfDownloaded(archive, in: work)
+        Printer.ohai("Unpacking the agent from Setapp \(version)")
 
         // The checksum and Setapp's signature are checked instead of quarantine, so a
         // copy downloaded with a browser doesn't leave the agent quarantined.
@@ -113,14 +110,17 @@ extension SidecarAgent {
             do {
                 let archive: URL = try fetchArchive(from: source, into: directory)
                 guard try sha256(of: archive) == archiveSHA256 else {
-                    throw SetappError.sidecarFailed(message: "\(source) does not match the expected checksum")
+                    throw SetappError.sidecarFailed(message: "\(source) does not match the expected SHA-256 checksum")
                 }
                 return archive
             } catch let SetappError.sidecarFailed(message) {
                 failures.append(message)
             }
             if source != sources.last {
-                Printer.verbose("Could not use \(source); trying the next download location")
+                if let failure = failures.last {
+                    Printer.warning(failure)
+                }
+                Printer.log(isURL(source) ? "Trying a mirror..." : "Downloading Setapp \(version) instead...")
             }
         }
         var message: String = failures.joined(separator: "; ")
@@ -177,7 +177,8 @@ extension SidecarAgent {
             return url
         }
 
-        // Show curl's progress bar on a terminal; the download takes a while on slower connections.
+        // Show curl's progress bar on a terminal; the download is about 110 MB.
+        Printer.ohai("Downloading \(source)")
         let showsProgress: Bool = isatty(STDERR_FILENO) != 0
         let archive: URL = directory.appendingPathComponent("Setapp.zip")
         let download: Subprocess.Result = try Subprocess.run(

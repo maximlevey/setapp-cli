@@ -4,7 +4,7 @@ import Foundation
 struct InstallCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "install",
-        abstract: "Install a Setapp app by name."
+        abstract: "Install a Setapp app."
     )
 
     @OptionGroup var globals: GlobalOptions
@@ -20,7 +20,8 @@ struct InstallCommand: ParsableCommand {
         try Dependencies.verifyEnvironment()
 
         if Dependencies.detector.isInstalled(app) {
-            Printer.warning("\(app) is already installed")
+            Printer.warning(["\(app) is already installed.", "To reinstall \(app), run:", "  setapp-cli reinstall \(app)"]
+                .joined(separator: "\n"))
             return
         }
 
@@ -28,19 +29,13 @@ struct InstallCommand: ParsableCommand {
             throw SetappError.appNotFound(name: app)
         }
 
-        Printer.info("Installing \(appInfo.name)")
-
         let replacePath: URL? = replace ? Dependencies.detector.findNonSetappApp(named: appInfo.name) : nil
-        if let path = replacePath {
-            Printer.verbose("Will replace \(path.path) after install")
-        }
-
+        Printer.oh1("Installing \(Printer.identifier(appInfo.name))")
         try Dependencies.installer.install(appID: appInfo.identifier)
-        Printer.log("\(appInfo.name) installed")
-
         if let path = replacePath, FileManager.default.fileExists(atPath: path.path) {
+            Printer.ohai("Removing App '\(path.path)'")
             try? FileManager.default.removeItem(at: path)
-            Printer.verbose("Removed \(path.path)")
         }
+        Printer.log("\(appInfo.name) was successfully installed!")
     }
 }

@@ -3,9 +3,10 @@ import ArgumentParser
 struct BundleCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "bundle",
-        abstract: "Manage AppList files for saving and restoring app lists.",
+        abstract: "Save and restore your Setapp apps with an AppList.",
         discussion: """
-        An AppList file is a plain-text list of app names (one per line).
+        An AppList is a plain-text list of app names, one per line, like a
+        Homebrew Brewfile.
         Use 'bundle dump' on one Mac, then 'bundle install' on another
         to replicate your Setapp app setup.
 

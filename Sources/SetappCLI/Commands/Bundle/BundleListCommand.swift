@@ -4,7 +4,7 @@ import Foundation
 struct BundleListCommand: ParsableCommand {
     static let configuration: CommandConfiguration = .init(
         commandName: "list",
-        abstract: "List apps in the AppList file."
+        abstract: "List all apps present in the AppList."
     )
 
     @OptionGroup var globals: GlobalOptions

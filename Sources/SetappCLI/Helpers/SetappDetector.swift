@@ -4,6 +4,11 @@ import Foundation
 enum SetappDetector {
     /// Check if an app is installed in any Setapp apps directory (case-insensitive).
     static func isInstalled(_ name: String, appsDirs: [URL] = URL.setappAppsDirectories) -> Bool {
+        appPath(named: name, appsDirs: appsDirs) != nil
+    }
+
+    /// Where an app is installed in the Setapp apps directories (case-insensitive), if it is.
+    static func appPath(named name: String, appsDirs: [URL] = URL.setappAppsDirectories) -> URL? {
         let target: String = name.lowercased()
         for dir in appsDirs {
             guard
@@ -13,14 +18,14 @@ enum SetappDetector {
                 ) else { continue }
 
             if
-                contents.contains(where: {
+                let app = contents.first(where: {
                     $0.pathExtension == "app"
                         && $0.deletingPathExtension().lastPathComponent.lowercased() == target
                 }) {
-                return true
+                return app
             }
         }
-        return false
+        return nil
     }
 
     /// Read CFBundleIdentifier from an .app bundle's Info.plist.
