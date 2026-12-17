@@ -15,7 +15,7 @@ struct SetappCLI: ParsableCommand {
             setapp-cli bundle install        Install all apps from a AppList file
             setapp-cli check                 Find apps available via Setapp
         """,
-        version: "2.2.0",
+        version: "2.3.0",
         subcommands: [
             InstallCommand.self,
             RemoveCommand.self,
