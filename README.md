@@ -16,12 +16,6 @@ With [Homebrew](https://brew.sh):
 brew install maximlevey/tap/setapp-cli
 ```
 
-Or with the install script, which puts the latest release in `~/.local/bin`:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/maximlevey/setapp-cli/main/install.sh | bash
-```
-
 ### Usage
 
 ```
@@ -49,7 +43,7 @@ If Setapp.app is somewhere `setapp-cli` can't find it, pass `--setapp-path` or s
 From version 3.53.0, Setapp only accepts install and remove requests from its own apps (see [issue 5](https://github.com/maximlevey/setapp-cli/issues/5)). To keep working with these versions, `setapp-cli` borrows the background agent from Setapp 3.52.3, the last version without that check:
 
 - Installed with Homebrew, `setapp-cli` comes with Setapp 3.52.3: the formula downloads it (about 110 MB) from Setapp's own servers, checks its SHA-256, and keeps the archive inside setapp-cli's own install. When the agent is first needed, `setapp-cli` unpacks it to the temporary folder and checks it's signed by Setapp. `brew uninstall setapp-cli` removes the archive, and macOS clears the temporary folder.
-- Installed any other way, the first time it's needed, `setapp-cli` downloads Setapp 3.52.3 itself, checks its SHA-256 and that it's signed by Setapp, and keeps only the agent, in `~/Library/Application Support/setapp-cli/sidecar/`.
+- Built from source, the first time it's needed, `setapp-cli` downloads Setapp 3.52.3 itself, checks its SHA-256 and that it's signed by Setapp, and keeps only the agent, in `~/Library/Application Support/setapp-cli/sidecar/`.
 - While a command installs or removes apps, Setapp's agent is stopped and the 3.52.3 agent takes its place. It uses the same account, so you stay signed in. When the command ends, Setapp's own agent starts again, usually within a few seconds. If a command is killed before it can do that, the next `setapp-cli` command does it.
 - The 3.52.3 agent rewrites Setapp's app catalog in its older format, which drops details newer versions show, such as each app's privacy policy. `setapp-cli` keeps a copy of the catalog while the older agent runs and puts it back afterwards.
 - Only one `setapp-cli` command uses the agent at a time. Another command that installs or removes apps waits for the first to finish.
