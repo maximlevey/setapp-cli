@@ -19,7 +19,7 @@ Paste that in a macOS Terminal. `setapp-cli` needs Setapp installed and signed i
 ```console
 $ setapp-cli install Weave
 ==> Installing Weave
-🍺  Weave was successfully installed!
+Weave was successfully installed!
 $ setapp-cli list
 CleanShot X  Weave
 ```
@@ -36,12 +36,6 @@ setapp-cli bundle install   # installs everything in it
 ```
 
 `setapp-cli bundle check` says whether everything in your AppList is installed, and `setapp-cli bundle cleanup` lists the Setapp apps that aren't in it.
-
-### Uninstall setapp-cli
-
-```sh
-setapp-cli uninstall
-```
 
 ## Documentation
 
