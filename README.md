@@ -48,14 +48,15 @@ If Setapp.app is somewhere `setapp-cli` can't find it, pass `--setapp-path` or s
 
 From version 3.53.0, Setapp only accepts install and remove requests from its own apps (see [issue 5](https://github.com/maximlevey/setapp-cli/issues/5)). To keep working with these versions, `setapp-cli` borrows the background agent from Setapp 3.52.3, the last version without that check:
 
-- The first time it's needed, `setapp-cli` downloads Setapp 3.52.3 (about 110 MB) from Setapp's own servers, checks its SHA-256 and that it's signed by Setapp, and keeps only the agent, in `~/Library/Application Support/setapp-cli/sidecar/`.
+- Installed with Homebrew, `setapp-cli` comes with the agent: the formula downloads Setapp 3.52.3 (about 110 MB) from Setapp's own servers, checks its SHA-256, and keeps only the agent inside setapp-cli's own install. `brew uninstall setapp-cli` removes it.
+- Installed any other way, the first time it's needed, `setapp-cli` downloads Setapp 3.52.3 itself, checks its SHA-256 and that it's signed by Setapp, and keeps only the agent, in `~/Library/Application Support/setapp-cli/sidecar/`.
 - While a command installs or removes apps, Setapp's agent is stopped and the 3.52.3 agent takes its place. It uses the same account, so you stay signed in. When the command ends, Setapp's own agent starts again, usually within a few seconds. If a command is killed before it can do that, the next `setapp-cli` command does it.
 - The 3.52.3 agent rewrites Setapp's app catalog in its older format, which drops details newer versions show, such as each app's privacy policy. `setapp-cli` keeps a copy of the catalog while the older agent runs and puts it back afterwards.
 - Only one `setapp-cli` command uses the agent at a time. Another command that installs or removes apps waits for the first to finish.
 - Setapp.app itself isn't changed and keeps updating as usual. The Setapp window may briefly lose its connection while a command runs.
 - `list`, `search`, `check` and the read-only `bundle` commands don't use the agent and are unaffected.
 
-`setapp-cli` tries Setapp's download server first, then the storage behind it, then a copy of the same file saved on the [Wayback Machine](https://web.archive.org/web/20261216223833/https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip). Every copy must match the same checksum. If none of them work, set `SETAPP_AGENT_SOURCE` to another URL or to a local copy of `Setapp-146.zip`. To remove the agent, delete the folder above.
+`setapp-cli` tries Setapp's download server first, then the storage behind it, then a copy of the same file saved on the [Wayback Machine](https://web.archive.org/web/20261216223833/https://dl.devmate.com/com.setapp.DesktopClient/146/1778598233/Setapp-146.zip). Every copy must match the same checksum. If none of them work, set `SETAPP_AGENT_SOURCE` to another URL or to a local copy of `Setapp-146.zip`. To remove a downloaded agent, delete the folder above. Nothing else is left behind once a command finishes.
 
 ## Documentation
 

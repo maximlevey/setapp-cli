@@ -41,14 +41,14 @@ enum SidecarAgent {
     /// Handlers that put Setapp's agent back if the command is interrupted.
     private static var signalSources: [DispatchSourceSignal] = []
 
-    /// Directory holding the 3.52.3 agent and its job definition.
+    /// Directory holding the 3.52.3 agent once downloaded, and the files a run needs while it stands in.
     static var directory: URL {
         URL.setappCLISupportDirectory.appendingPathComponent("sidecar")
     }
 
-    /// The 3.52.3 agent's app bundle.
+    /// The 3.52.3 agent's app bundle: the one installed with setapp-cli if there is one, or else the downloaded one.
     static var agentBundle: URL {
-        directory.appendingPathComponent(version).appendingPathComponent("Setapp.app")
+        bundledAgent ?? downloadedAgent
     }
 
     /// The 3.52.3 agent's executable.
@@ -68,9 +68,9 @@ enum SidecarAgent {
         return isActive
     }
 
-    /// Held by whichever setapp-cli process is using the 3.52.3 agent.
+    /// Held by whichever setapp-cli process is using the 3.52.3 agent. Kept in the temporary folder, so it leaves nothing behind.
     static var lockFile: URL {
-        directory.appendingPathComponent("agent.lock")
+        FileManager.default.temporaryDirectory.appendingPathComponent("setapp-cli-agent.lock")
     }
 }
 
@@ -158,6 +158,7 @@ extension SidecarAgent {
 
         isActive = false
         swapOut(restartingSetappAgent: restartsSetappAgent)
+        removeLeftovers()
         releaseLock()
     }
 
@@ -180,6 +181,7 @@ extension SidecarAgent {
 
         Printer.debug("Found the \(version) agent still loaded; restoring Setapp's agent")
         swapOut(restartingSetappAgent: true)
+        removeLeftovers()
     }
 
     /// Take the lock file. Returns false if another process holds it and `waiting` is false.
@@ -188,7 +190,6 @@ extension SidecarAgent {
             return true
         }
 
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let descriptor: Int32 = open(lockFile.path, O_CREAT | O_RDWR | O_CLOEXEC, 0o644)
         guard descriptor >= 0 else {
             throw SetappError.sidecarFailed(message: "cannot open \(lockFile.path)")
