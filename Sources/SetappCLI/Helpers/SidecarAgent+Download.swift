@@ -22,6 +22,11 @@ extension SidecarAgent {
     /// Developer ID team that signs Setapp.
     static let teamIdentifier: String = "MEHY5QF425"
 
+    /// The error for an agent installed with setapp-cli that is missing parts or fails Setapp's signature check.
+    static let bundledAgentDamaged: SetappError = .sidecarFailed(
+        message: "the agent installed with setapp-cli is damaged. Reinstall setapp-cli, for example with brew reinstall setapp-cli."
+    )
+
     /// Where the agent sits inside the archive.
     private static let agentPathInArchive: String = "Setapp.app/Contents/Library/LaunchServices/Setapp.app"
 
@@ -40,7 +45,13 @@ extension SidecarAgent {
     }
 
     /// Download Setapp 3.52.3, check that it is Setapp's, and keep its agent.
+    ///
+    /// An agent installed with setapp-cli is never replaced here: it belongs to the
+    /// package manager that installed it, so a broken one means reinstalling setapp-cli.
     static func install() throws {
+        guard bundledAgent == nil else {
+            throw bundledAgentDamaged
+        }
         let sources: [String] = archiveSources(override: ProcessInfo.processInfo.environment[archiveSourceVariable])
         if sources.contains(where: isURL) {
             Printer.info("Downloading the agent from Setapp \(version) (about 110 MB, only needed once)")
@@ -75,13 +86,13 @@ extension SidecarAgent {
         }
 
         try FileManager.default.createDirectory(
-            at: agentBundle.deletingLastPathComponent(),
+            at: downloadedAgent.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        if FileManager.default.fileExists(atPath: agentBundle.path) {
-            try FileManager.default.removeItem(at: agentBundle)
+        if FileManager.default.fileExists(atPath: downloadedAgent.path) {
+            try FileManager.default.removeItem(at: downloadedAgent)
         }
-        try FileManager.default.moveItem(at: agent, to: agentBundle)
+        try FileManager.default.moveItem(at: agent, to: downloadedAgent)
     }
 
     /// Fetch the archive from the first source that has a copy matching the checksum.

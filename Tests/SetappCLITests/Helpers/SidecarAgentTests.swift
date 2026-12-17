@@ -197,4 +197,71 @@ final class SidecarAgentTests: XCTestCase {
         try SidecarAgent.restoreCatalog(database: database, from: tmp.url.appendingPathComponent("catalog"))
         XCTAssertEqual(try String(contentsOf: database, encoding: .utf8), "current")
     }
+
+    // MARK: - Locations
+
+    func testFindsTheAgentInstalledNextToTheExecutableThroughASymlink() throws {
+        let tmp = TempDirectory()
+        let fileManager: FileManager = .default
+        let keg: URL = tmp.url.appendingPathComponent("Cellar/setapp-cli/2.3.0")
+        let executable: URL = keg.appendingPathComponent("bin/setapp-cli")
+        let agent: URL = keg.appendingPathComponent("libexec/sidecar/\(SidecarAgent.version)/Setapp.app")
+        try fileManager.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: agent, withIntermediateDirectories: true)
+        fileManager.createFile(atPath: executable.path, contents: Data())
+        let link: URL = tmp.url.appendingPathComponent("bin/setapp-cli")
+        try fileManager.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createSymbolicLink(at: link, withDestinationURL: executable)
+
+        let found: URL? = SidecarAgent.bundledAgent(nextTo: link)
+
+        XCTAssertEqual(found?.resolvingSymlinksInPath().path, agent.resolvingSymlinksInPath().path)
+    }
+
+    func testNoAgentNextToAnExecutableInstalledWithoutOne() {
+        let tmp = TempDirectory()
+        let executable: URL = tmp.createFile(named: "setapp-cli", content: "")
+        XCTAssertNil(SidecarAgent.bundledAgent(nextTo: executable))
+        XCTAssertNil(SidecarAgent.bundledAgent(nextTo: nil))
+    }
+
+    func testLeftoversKeepADownloadedAgentWhenNoneWasInstalled() throws {
+        let tmp = TempDirectory()
+        let directory: URL = tmp.url.appendingPathComponent("setapp-cli/sidecar")
+        let downloaded: URL = directory.appendingPathComponent("\(SidecarAgent.version)/Setapp.app")
+        try FileManager.default.createDirectory(at: downloaded, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: directory.appendingPathComponent("agent.lock").path, contents: Data())
+
+        SidecarAgent.removeLeftovers(bundledAgent: nil, directory: directory)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: downloaded.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.appendingPathComponent("agent.lock").path))
+    }
+
+    func testLeftoversAreAllRemovedWhenTheAgentWasInstalled() throws {
+        let tmp = TempDirectory()
+        let support: URL = tmp.url.appendingPathComponent("setapp-cli")
+        let directory: URL = support.appendingPathComponent("sidecar")
+        try FileManager.default.createDirectory(
+            at: directory.appendingPathComponent("\(SidecarAgent.version)/Setapp.app"),
+            withIntermediateDirectories: true
+        )
+        FileManager.default.createFile(atPath: directory.appendingPathComponent("agent.lock").path, contents: Data())
+
+        SidecarAgent.removeLeftovers(bundledAgent: tmp.url, directory: directory)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: support.path))
+    }
+
+    func testLeftoversKeepAnInterruptedRunsFiles() throws {
+        let tmp = TempDirectory()
+        let directory: URL = tmp.url.appendingPathComponent("setapp-cli/sidecar")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let job: URL = directory.appendingPathComponent("\(SidecarAgent.label).plist")
+        FileManager.default.createFile(atPath: job.path, contents: Data())
+
+        SidecarAgent.removeLeftovers(bundledAgent: tmp.url, directory: directory)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: job.path))
+    }
 }
