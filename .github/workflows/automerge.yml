@@ -1,0 +1,90 @@
+# Squash-merges Dependabot pull requests once every check on them has passed.
+# These private repositories have no branch protection, so GitHub's own
+# auto-merge would merge before the checks finish; this waits for them
+# instead. Each finished workflow triggers it, and the last one to finish
+# does the merge.
+#
+# Majors stay open for review: Dependabot groups only minor and patch updates,
+# so a version-to-version title with a different major version is a major.
+# Anything this can't read as a safe update is left open as well.
+name: Automerge
+
+on:
+  workflow_run:
+    workflows: [Build, Lint]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: automerge-${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  automerge:
+    # Always a hosted runner, and no checkout: it never runs the PR's code.
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    permissions:
+      contents: write # merge
+      pull-requests: write # merge
+      actions: write # start the deploy after a merge
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      DEPLOY_WORKFLOW: ""
+    steps:
+      - name: Merge when everything has passed
+        run: |
+          pr="$(gh api "repos/${REPO}/commits/${SHA}/pulls" \
+            --jq '[.[] | select(.state == "open" and .head.ref == env.BRANCH)][0].number // empty')"
+          if [[ -z "${pr}" ]]; then
+            echo "No open pull request for ${BRANCH}."
+            exit 0
+          fi
+          author="$(gh api "repos/${REPO}/pulls/${pr}" --jq .user.login)"
+          title="$(gh api "repos/${REPO}/pulls/${pr}" --jq .title)"
+          if [[ "${author}" != "dependabot[bot]" ]]; then
+            echo "Pull request #${pr} is not from Dependabot."
+            exit 0
+          fi
+
+          group='^Bump the .* group'
+          version='from v?([0-9]+)[.].* to v?([0-9]+)[.]'
+          if [[ "${title}" =~ ${group} ]]; then
+            echo "Group of minor and patch updates."
+          elif [[ "${title}" =~ ${version} ]]; then
+            if [[ "${BASH_REMATCH[1]}" != "${BASH_REMATCH[2]}" ]]; then
+              echo "Major update: left open for review."
+              exit 0
+            fi
+          else
+            echo "Can't tell what kind of update this is: left open."
+            exit 0
+          fi
+
+          runs="$(gh api "repos/${REPO}/commits/${SHA}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name != "automerge")]')"
+          if [[ "$(jq 'length' <<<"${runs}")" -eq 0 ]]; then
+            echo "No checks have reported yet."
+            exit 0
+          fi
+          if jq -e 'any(.[]; .status != "completed")' <<<"${runs}" >/dev/null; then
+            echo "Checks are still running; the last one to finish merges."
+            exit 0
+          fi
+          if jq -e 'any(.[]; [.conclusion] | inside(["success", "skipped", "neutral"]) | not)' \
+            <<<"${runs}" >/dev/null; then
+            echo "A check failed: left open."
+            exit 0
+          fi
+
+          gh pr merge "${pr}" --repo "${REPO}" --squash
+          # A merge made with GITHUB_TOKEN starts no push workflows.
+          if [[ -n "${DEPLOY_WORKFLOW}" ]]; then
+            gh workflow run "${DEPLOY_WORKFLOW}" --repo "${REPO}" --ref main
+          fi
