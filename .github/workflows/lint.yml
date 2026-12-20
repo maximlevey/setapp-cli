@@ -17,7 +17,7 @@ jobs:
     name: Lint
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install SwiftLint
         env:
           VERSION: 0.61.0
